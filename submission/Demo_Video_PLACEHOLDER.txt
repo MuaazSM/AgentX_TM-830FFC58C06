@@ -1,0 +1,2 @@
+Replace this file with the 3-minute demo video (record it from docs/video_script.md).
+Upload the video to this Google Drive folder and set sharing to "Anyone with the link can view".
