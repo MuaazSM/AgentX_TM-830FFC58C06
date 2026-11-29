@@ -1,0 +1,39 @@
+"""Tunable settings (FR-2): built-in defaults, overridden by params.json next to the repo root.
+
+Loading never raises. Unknown keys and values of the wrong type are ignored.
+"""
+import json
+from pathlib import Path
+
+PARAMS_FILE = Path(__file__).resolve().parent.parent / "params.json"
+
+DEFAULTS = {
+    "c_cap": 0.6,              # largest planned concession before the final rounds
+    "beta": 2.0,               # schedule shape; higher concedes later
+    "gamma": 2.0,              # how fast the target moves from schedule to projected limit
+    "delta": 0.02,             # safety margin under the projected limit
+    "R_final": 9,              # last round in which we make an offer
+    "early_close_round": 5,    # best price on the table by this round for a fast-conceding buyer
+    "bundle_bonus": 0.05,      # extra concession fraction for multi-line or multi-unit baskets
+    "k": 3.0,                  # largest shift, in % of the offered total, that LLM labels may cause
+    "use_estimator": True,
+    "use_reshaper": False,
+}
+
+
+def load(path=PARAMS_FILE):
+    params = dict(DEFAULTS)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        values = data.get("params", data) if isinstance(data, dict) else {}
+        for key, default in DEFAULTS.items():
+            v = values.get(key) if isinstance(values, dict) else None
+            if isinstance(default, bool):
+                if isinstance(v, bool):
+                    params[key] = v
+            elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                params[key] = type(default)(v) if isinstance(default, int) else float(v)
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return params
