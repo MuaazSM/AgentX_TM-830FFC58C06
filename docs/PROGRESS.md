@@ -8,3 +8,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 | 1 Floors and safe skeleton | pushed | 0.0 | 0.000 | 0.000 | 0 / 0 | 0 | 0060553 |
 | 2 Bid validation and harness mirror | pushed | 10.1 | 0.167 | 0.606 | 0 / 0 | 0 | 7bd115a |
 | 3 Output layer | pushed | 10.1 | 0.167 | 0.606 | 0 / 0 | 0 | 19470f4 |
+| 4 Decision v1 | pushed; exit target missed (36.9 vs 48.5; ceiling under the round 10 rule is 38.8, see DECISIONS #9) | 36.9 | 0.510 | 0.724 | 0 / 0 | 0 | 7944076 |
