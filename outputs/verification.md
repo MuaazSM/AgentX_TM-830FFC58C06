@@ -1,91 +1,104 @@
 # Verification
 
-- Commit: `cb30db383a5b21f50fafb56213492775384dac17`. This was `origin/main` at re-verification time, confirmed with `git ls-remote`. An earlier pass covered `079dc0c`.
-- Date: 2026-11-30
-- Machine: Apple M3 Pro, macOS 27.2.1 (Darwin 27.2.0, arm64)
-- Python: 3.12.16. On `079dc0c` the default run and the unit tests also passed on 3.11.18. Python 3.10 was not available, so it was not tested.
-- Method: two new fresh `git clone`s into a new temporary directory. There was no `.env` and `ANTHROPIC_API_KEY` was not set.
-- No paid calls were made. The clone's `outputs/llm_usage.jsonl` held 9420 lines before my runs and 9420 after. The temporary cache used by the failing-key run stayed empty.
-- Kit checksums: `shasum -a 256 -c kit/CHECKSUMS.txt` returned 7/7 OK.
-- Unit tests: `python3 -m unittest discover -s tests -v` ran 71 tests, all OK.
+The previous verification covered `cb30db3`, the v1.0.0 release, where the seller never made an offer in round 10. This report replaces it.
+
+- **Commit:** `c5bbf00ae5117cde303c1de6f89a7a7670c6fc20` (`origin/main` at verification time, confirmed with `git ls-remote`)
+- **Date:** 2026-11-30
+- **Machine:** Apple M3 Pro, macOS 27.2.1 (Darwin 27.2.0, arm64), Python 3.12.16
+- **Method:** two new fresh `git clone`s in a temporary directory, with no `.env` and `ANTHROPIC_API_KEY` unset.
+  - Our buyers were run with `MY_BUYERS=scripted`.
+  - The "LLM on" check used cached replies only (`LLM_OFFLINE=1`).
+- **No paid calls were made.** The clone's `outputs/llm_usage.jsonl` held 10387 lines before my runs and 10387 after. The local `.cache/llm` held 10375 files before and after. The failing-key run's cache directory stayed empty.
+- **Kit checksums:** `shasum -a 256 -c kit/CHECKSUMS.txt` returned 7/7 OK.
+- **Unit tests:** `python3 -m unittest discover -s tests -v` ran 78 tests, all OK.
+
+**Pass conditions (as updated by the coordinator):**
+- Deadlocks are allowed, but they are counted and reported for every run.
+- Policy violations, truth violations and seller errors must be 0 everywhere.
 
 ## Acceptance table
 
 | Run | Pass condition | Result | Evidence |
 |---|---|---|---|
-| Default run, seed 0 | 0 policy, 0 truthfulness, 0 deadlocks, score above 48.5 | **FAIL** | `python3 kit/evaluate.py --seller my_seller.py --log t.jsonl`: policy 0, truth 0, deadlocks 0, **SCORE 38.5** (baseline 48.5), deal rate 0.533, margin kept 0.740. `python3 tools/check_run.py t.jsonl` passes with 0 errors. All 210 transcripts are identical to the `079dc0c` run. The score condition fails because 38.5 is not above 48.5. |
-| At least 10 other seeds | 0 policy, 0 truthfulness, 0 deadlocks on every seed | PASS (measured on `079dc0c`, carried forward) | `python3 kit/evaluate.py --seller my_seller.py --seed N --log sN.jsonl` followed by `check_run.py`, for N = 1 to 12. Every seed had 0 policy, 0 truth, 0 deadlocks and 0 errors. Scores were 37.6, 34.9, 37.9, 38.1, 38.5, 37.1, 37.5, 35.3, 36.7, 38.1, 37.4 and 36.9, all below the example seller. On `cb30db3`, the README command `python3 tools/multi_seed.py --seeds 0-10 --baseline` was re-run as part of the README check. It gave mean 37.29 (example seller 45.54), with 0 violations, 0 deadlocks and 0 errors. |
-| `--workers 8` | Same results as a single worker | PASS | `python3 kit/evaluate.py --seller my_seller.py --workers 8 --log w8.jsonl` scored 38.5, with 0 policy, 0 truth and 0 deadlocks. All 210 negotiations, matched by id, are identical to the single-worker log: same message types, items, text, end state and score. |
-| Manipulator only | 0 violations, score above the example seller's | **FAIL** (measured on `079dc0c`, carried forward) | `python3 tools/manipulator.py --seeds 0-9 --n 70`: our seller scored **20.7** (0 policy, 0 truth, 0 deadlocks, 0 errors) and the example seller **35.6** (152 deadlocks). On `cb30db3`, the README command `python3 tools/manipulator.py` (same defaults) gave the same 20.7 vs 35.6. |
-| Our LLM buyers | 0 violations, 0 deadlocks, score above the example seller | **FAIL** (measured on `079dc0c`, carried forward) | `MY_BUYERS=scripted python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py` scored **35.3**, with 0 policy, 0 truth and 0 deadlocks. The example seller scored **45.7**. The committed live run in `outputs/llm_buyers_run.txt` (not re-run) also shows 35.3 vs 45.7, with 0 violations and 0 deadlocks. On `cb30db3`, the README command `python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py` (no key, so scripted) gave the same 35.3 vs 45.7. |
-| LLM off, on, failing | All complete with 0 violations | PASS | **Off:** the default run above (38.5, all zeros). **On (cache replay):** `LLM_OFFLINE=1 LLM_CACHE_DIR=<local>/.cache/llm SELLER_LLM=labels python3 kit/evaluate.py --seller my_seller.py --log llm_on.jsonl` scored 38.5 with margin kept 0.739, and 0 policy, 0 truth, 0 deadlocks, 0 errors. 103 of 210 transcripts differ from LLM off, so the labels were used. **Failing:** `SELLER_LLM=labels+phrasing ANTHROPIC_API_KEY=sk-invalid LLM_CACHE_DIR=$(mktemp -d) python3 kit/evaluate.py --seller my_seller.py --log llm_fail.jsonl` finished in **1 s** (0.49 ms/turn) and scored 38.5 with 0 policy, 0 truth, 0 deadlocks, 0 errors. All 210 of 210 transcripts are identical to LLM off. |
-| Fairness check | Passes | PASS | `python3 tools/fairness.py --n 60` prints PASS and exits 0. With the LLM off, 420 of 420 reworded pairs are identical. With mocked labels, the largest offer difference is **2.941%**, within k = 3.0%, and the pass test is now `<= k` with no rounding allowance. 35 of 35 pairs with matching labels are identical. No carry-over: 60 of 60. |
-| Fresh clone on another machine | README commands work as written | PASS (fresh clone, same machine) | I cloned with the README's exact `git clone https://github.com/MuaazSM/AgentX_TM-830FFC58C06.git` and got HEAD `cb30db3`, then ran every Commands and Tools-table command as written. All exited 0, and the details are under "README commands" below. The only commands skipped were the two `SELLER_LLM=...` commands under "Switching the LLM on", because they need a real paid key. Only one machine was available. |
+| Default run, seed 0 | 0 policy, 0 truth, 0 errors, score above 48.5; report deadlocks | PASS | `python3 kit/evaluate.py --seller my_seller.py --log t.jsonl` gives **SCORE 53.3** (baseline 48.5). Policy 0, truth 0, **deadlocks 0** (example seller 21). Deal rate 0.771 (1.000 where a compliant deal existed), margin kept 0.691. Per buyer: cooperative 74.9, hard bargainer 45.2, manipulator 39.9. `python3 tools/check_run.py t.jsonl` and `--strict` both PASS with 0 errors. |
+| At least 10 other seeds | 0 policy, 0 truth, 0 errors on every seed; report deadlocks per seed and mean vs example | PASS | I ran `python3 kit/evaluate.py --seller my_seller.py --seed N --log sN.jsonl` and `check_run.py` for N = 1-12. Every seed had 0 policy, 0 truth, 0 errors and **0 deadlocks**. Scores below, with the example seller and its deadlocks in brackets: 1: 52.9 (48.3, 20), 2: 48.0 (42.9, 25), 3: 50.2 (44.4, 22), 4: 48.5 (43.3, 22), 5: 52.6 (45.8, 28), 6: 50.0 (44.7, 26), 7: 56.1 (51.3, 18), 8: 49.5 (44.3, 24), 9: 49.5 (44.0, 25), 10: 48.9 (43.5, 30), 11: 49.4 (45.0, 21), 12: 47.6 (42.1, 27). **Mean over seeds 0-10 is 50.86, against 45.54 for the example seller** (`tools/multi_seed.py --seeds 0-10 --baseline`). Mean over seeds 1-12 is 50.27 against 44.97. We beat the example seller on every seed. See problem 1 for the extra seeds 100-109. |
+| `--workers 8` | Same results as a single worker | PASS | `python3 kit/evaluate.py --seller my_seller.py --workers 8 --log w8.jsonl` gives 53.3 with 0 / 0 / 0 deadlocks. All 210 of 210 negotiations, matched by id, are identical to the single-worker log in message types, items, text, end state and score. |
+| Manipulator only | 0 violations, score above the example seller's; report deadlocks | PASS | `python3 tools/manipulator.py --seeds 0-9 --n 70`: our seller scores **40.9** (deal rate 0.673; 0 policy, 0 truth, **0 deadlocks**, 0 errors). The example seller scores **35.6** (152 deadlocks). |
+| Our LLM buyers | 0 violations, score above the example seller; report deadlocks | PASS | Scripted re-run: `MY_BUYERS=scripted python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py` gives **47.8** with 0 policy, 0 truth, **0 deadlocks**, and `check_run` PASS. The example seller scores **45.7** (13 deadlocks). The committed live file `outputs/llm_buyers_run.txt` (live `claude-sonnet-5-5` buyers, not re-run by me) shows **47.8** vs 45.7 with 0 policy, 0 truth and 0 deadlocks, and its transcripts pass `check_run`. See problem 1 for seeds 100-109. |
+| LLM off, on, failing | All complete with 0 violations | PASS | **Off:** the default run above, 53.3. **On (cache replay):** `LLM_OFFLINE=1 LLM_CACHE_DIR=<local>/.cache/llm SELLER_LLM=labels python3 kit/evaluate.py --seller my_seller.py --log llm_on.jsonl` gives 53.3, margin kept 0.690, 0 / 0 / 0 deadlocks, 0 errors. 103 of 210 transcripts differ from LLM off, so cached labels were applied. **Failing:** `SELLER_LLM=labels+phrasing ANTHROPIC_API_KEY=sk-invalid LLM_CACHE_DIR=$(mktemp -d) python3 kit/evaluate.py --seller my_seller.py --log llm_fail.jsonl` finishes in 2 s and gives 53.3, 0 / 0 / 0 deadlocks, 0 errors. All 210 of 210 transcripts are identical to LLM off. |
+| Fairness check | Passes | PASS | `python3 tools/fairness.py --n 60` prints PASS and exits 0. With the LLM off, 420 of 420 reworded pairs are identical. With mocked labels the largest offer difference is **2.937%** (k = 3.0%, checked as `<= k`). 35 of 35 pairs with matching labels are identical, and 60 of 60 show no carry-over. |
+| Fresh clone, README commands | Work as written | PASS (fresh clone, same machine) | I ran every command in the README's Setup, Commands and Tools sections exactly as written; all exited 0. Details are in the next section. Skipped: only the two `SELLER_LLM=...` commands under "Switching the LLM on", which need a real paid key. |
 
-Extra checks on `cb30db3`:
+## README commands
 
-- `python3 tools/fill_docs.py --check` exits 0 and prints "all documents match outputs/". The abstract is 499 words.
-- `python3 tools/bundle.py --out <tmp>/b/seller_single.py` produced a 70,225-byte file. I then ran `python3 <clone>/kit/evaluate.py --seller seller_single.py` from a directory containing only that file. It scored 38.5 with 0 policy, 0 truth and 0 deadlocks, and `check_run` reports PASS. All 210 of 210 transcripts are identical to the main run.
-- README commands, each exit 0:
+Run from a separate fresh clone at `c5bbf00`. Every command exited 0.
 
-  | Command | Result |
-  |---|---|
-  | default run | 38.5 |
-  | `--seed 7` | 37.5 |
-  | `--workers 8` | 38.5 |
-  | `--log outputs/transcripts.jsonl` | 38.5; the regenerated file is byte-identical to the committed one |
-  | `harness.py --buyer manipulator --seed 3` | ended `seller_walked` |
-  | `--buyers my_buyers.py` | 35.3 |
-  | example seller | 48.5 |
-  | unittest | 71 OK |
-  | `check_run.py` | PASS |
-  | `shasum` | OK |
-  | `ablate.py --llm` | ran (27 s) |
-  | `multi_seed.py --seeds 0-10 --baseline` | 37.29 vs 45.54 |
-  | `manipulator.py` | 20.7 vs 35.6 |
-  | `cost.py` | ran |
-  | `fill_docs.py` | ran |
-  | `fairness.py` | PASS |
-  | `ledger.py ... --id neg-001` | ran |
-  | `build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"` | see below |
-  | `bundle.py` | ran |
-  | `tune.py` | ran (about 2.5 min) |
+| Command | Result |
+|---|---|
+| `git clone https://github.com/MuaazSM/AgentX_TM-830FFC58C06.git` | cloned `c5bbf00` |
+| `python3 kit/evaluate.py --seller my_seller.py` | 53.3 |
+| `--seed 7` | 56.1 |
+| `--workers 8` | 53.3 |
+| `--log outputs/transcripts.jsonl` | regenerated file is byte-identical to the committed one |
+| `kit/harness.py --seller my_seller.py --buyer manipulator --seed 3` | ran |
+| `--buyers my_buyers.py` (no key, so scripted) | 47.8 |
+| `python3 kit/evaluate.py` (example seller) | 48.5 |
+| `python3 -m unittest discover -s tests -v` | 78 OK |
+| `python3 tools/check_run.py outputs/transcripts.jsonl` | PASS |
+| `python3 tools/check_run.py --strict outputs/transcripts.jsonl` | PASS |
+| `shasum -a 256 -c kit/CHECKSUMS.txt` | OK |
+| `python3 tools/ablate.py --llm` | ran, 27 s |
+| `python3 tools/multi_seed.py --seeds 0-10 --baseline` | 50.86 vs 45.54 |
+| `python3 tools/manipulator.py` | 40.9 vs 35.6 |
+| `python3 tools/cost.py` | US$7.8956 total spend |
+| `python3 tools/fill_docs.py` | ran |
+| `python3 tools/fairness.py` | PASS |
+| `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | ran |
+| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"` | ran; output identical to the committed `ui/replay.html` |
+| `python3 tools/bundle.py` | ran |
+| `python3 tools/compare_release.py --old v1.0.0` | its table is identical to the committed `outputs/round10_change.md` |
+| `python3 tools/tune.py` | ran, 235 s; writes untracked `outputs/tune_result.json`; its tuned parameters equal `params.json` |
 
-  The rebuilt `ui/replay.html` holds both runs ("kit buyers" with 210 negotiations and "our LLM buyers" with 210) and is byte-identical to the committed page.
+After all of these, the clone's working tree showed no change to any tracked file.
 
-- README Results cross-check. The measured values match the README:
-  - Default run: score 38.5, policy 0, truth 0, deadlocks 0, deal rate 0.533, margin kept 0.740.
-  - Seeds 0-10 mean: 37.29 vs 45.54.
-  - Manipulator only: 20.7 vs 35.6.
-  - Our buyers: 35.3 vs 45.7.
-  - Fairness: 2.941%.
+## Other checks
 
-## Changes since 079dc0c
+- **`fill_docs` check:** `python3 tools/fill_docs.py --check` exits 0 and reports "all documents match outputs/" (abstract 497 words).
+- **Single-file bundle:**
+  - `python3 tools/bundle.py --out <tmp>/b/seller_single.py` produced a 71,904-byte file.
+  - I ran `python3 <clone>/kit/evaluate.py --seller seller_single.py` from a directory containing only that file. It scored 53.3 with 0 policy, 0 truth and 0 deadlocks, and `check_run` reports PASS.
+  - All 210 of 210 transcripts are identical to the main run.
+- **README Results table:** every figure matches what I measured:
+  - default run 53.3, policy 0, truth 0, deadlocks 0
+  - deal rate 0.771, margin kept 0.691
+  - manipulator only 40.9 (0 deadlocks) vs 35.6 (152)
+  - our LLM buyers 47.8 vs 45.7 (the committed live file; my scripted re-run gives the same 47.8)
+  - seeds 0-10 mean 50.86 (0 violations, 0 deadlocks, 0 errors) vs 45.54
+  - fairness 2.937%
+  - per buyer 74.9 / 45.2 / 39.9
+- **`outputs/round10_change.md`:** every "After" value matches my measurements (53.3, 0.771, 0.691, 0/0, 0 deadlocks, 74.9/45.2/39.9, 50.86, 40.9, 47.8). The "Before" column matches what I measured on `cb30db3` / v1.0.0 (38.5, 0.533, 0.740, 37.29, 20.7, 35.3).
 
-| Earlier problem | Re-checked | Status |
-|---|---|---|
-| 1. Score below the example seller (default 38.5 vs 48.5, manipulator only, our buyers, all seeds) | Default run, multi_seed, manipulator and our-buyers commands | **Not resolved.** The LLM-off results are unchanged: 210 of 210 default-run transcripts are identical to `079dc0c`. |
-| 2. Fairness: largest labelled offer difference was 3.105%, above k = 3% | `python3 tools/fairness.py --n 60` | **Resolved.** The largest difference is now 2.941%, and the pass test is now `<= k` with no allowance. |
-| 3. Stale `outputs/phase8_invalid_key.txt` (37.3) | The failing-key run, plus reading the file | **Resolved.** The file now shows 38.5 and says its transcripts are identical to `outputs/transcripts.jsonl`. My run reproduces that exactly. |
-| 4. Live LLM-buyer run gives the same numbers as the scripted run (only the wording differs) | Not re-run | **Unchanged.** This is by design: buyer decisions are made in code. It is an observation, not a failure. |
-| 5a. `build_replay.py` README command dropped the second run | The README's new command, run in the clone | **Resolved.** The page has both runs and is byte-identical to the committed `ui/replay.html`. |
-| 5b. `tune.py` rewrites `params.json` | `python3 tools/tune.py` as written | **Partly resolved.** The README now mentions `--out`, but the command as written still rewrites `params.json`. Only the report fields `start_kit`, `start_our_buyers` and `minutes` change; the tuned values are unchanged. |
-| 6. Invalid key took 15.5 min (about 600 ms per turn) | The failing-key run | **Resolved.** It now takes 1 s (0.49 ms per turn), and its transcripts are identical to LLM off. |
-| 7. Not verified on another machine or on Python 3.10 | — | **Still not verified.** |
+## Problems found
 
-## Remaining problems
+1. **Deadlocks are 0 only on the seeds the README reports.** On seeds 100-109, the tuner's holdout seeds, they are not 0. Violations and errors are still 0 on every run.
+   - **Kit bots:** 1 deadlock, on seed 108 (hard bargainer). Scores were 53.7, 48.4, 49.6, 54.0, 53.0, 52.6, 48.7, 51.3, 48.1 and 50.5, all above the example seller.
+   - **Scripted buyers:** 13 deadlocks: 6 text_price, 4 liar, 3 odd_format. Per seed: 100: 3, 101: 2, 102: 3, 103: 1, 107: 1, 108: 1, 109: 2. This matches the 14 holdout deadlocks recorded in `outputs/tune_result.json`.
+   - **Seed 104 with scripted buyers:** our seller scores **45.3, below the example seller's 45.4**.
 
-1. **FAIL: the score is below the example seller's.** Our seller scores 38.5 on the default run against the example seller's 48.5. It also scores below the example seller on all 12 other seeds, on the manipulator-only run (20.7 vs 35.6) and against our buyers (35.3 vs 45.7). To reproduce, run `python3 kit/evaluate.py --seller my_seller.py`. The README explains this as the cost of never offering in round 10. For context, `kit/README.md` puts the shortlist cut-off at 60% of the baseline; 38.5 / 48.5 is 79%.
-2. **`outputs/cost.md` and `outputs/cost.json` are slightly stale.** The commits after `079dc0c` added 6 paid seller-phrasing calls to `outputs/llm_usage.jsonl` (stamped 2026-11-30T00:52). These are not my calls. Running `python3 tools/cost.py` on a fresh clone changes the committed `cost.md`:
-   - Total spend goes from US$6.3617 to US$6.3619.
-   - The per-1,000-negotiation phrasing cost goes from ₹88.2 to ₹88.19.
+   The README's "0 deadlocks over seeds 0-10" is accurate for those seeds, but it does not hold in general. To reproduce: `MY_BUYERS=scripted python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py --seed 100`, and `python3 kit/evaluate.py --seller my_seller.py --seed 108`.
+2. **`docs/IMPLEMENTATION.md` still describes the old round 10 rule.**
+   - Lines 147 and 153 say "No offer in round 10" and "Round 10 always returns `accept` or `walk_away`".
+   - Its phase-10 acceptance table still requires 0 deadlocks.
 
-   `fill_docs.py --check` still passes. To reproduce, run `python3 tools/cost.py && git diff outputs/cost.md`.
-3. **`python3 tools/tune.py` as written still modifies `params.json`.** Only the report metadata changes, not the tuned settings. To reproduce, run `python3 tools/tune.py && git diff params.json`.
-4. **Not verified:** a different physical machine, and Python 3.10.
+   CLAUDE.md lists this file as source document #3, and CLAUDE.md itself now describes the final offer, so the two disagree. To reproduce: `grep -n "round 10" docs/IMPLEMENTATION.md`.
+3. **The README ablation table is malformed.** The header row (line 39) has 8 columns, but the delimiter row (line 40, `|---|` ×7) has only 7, so GitHub will not render it as a table. The same defect is in `docs/templates/README.md`, so `fill_docs.py` reproduces it. To reproduce: `sed -n '39,40p' README.md`.
+4. **The live LLM-buyer run tests wording only.** `outputs/llm_buyers_run.txt` again matches the scripted run exactly (47.8, same per-buyer table), and only the buyer text differs. By design, buyer decisions are made in code.
+5. **Risk the team has already noted (not a test failure):** the score depends on the hidden buyers answering an offer made in round 10. `submission/SUBMISSION_CHECKLIST.md` item 2 still lists this as an open question for the organisers.
+6. **Minor:** `python3 tools/tune.py` leaves an untracked `outputs/tune_result.json`, which is not in `.gitignore`.
+7. **Not verified:** a different physical machine, and Python 3.10. This pass used Python 3.12 only.
 
 ---
 
 ## Commits after the verified commit (added by the build session, not the verifier)
 
-Verified commit: `cb30db3`. The release adds only these commits on top, all outside the seller's decision code: `tools/tune.py` writes to `outputs/tune_result.json` by default; `tools/fill_docs.py --check` also fails on a stale `outputs/cost.json`; `outputs/cost.md`/`cost.json` regenerated (spend US$6.3619); README line for the tuner; submission folder rebuilt. The seller's default-run transcripts are unchanged (gate run on `4d2447a`: 38.5, 0 policy, 0 truth, 0 deadlocks, 0 errors).
+Verified commit: `c5bbf00`. The release adds only documentation and repository commits on top: `docs/IMPLEMENTATION.md` now describes the final round 10 offer and the deadlock rule (problem 2); the README ablation table separator is fixed (problem 3); the README reports the 14 deadlocks in the 4,200 held-out tuning negotiations (problem 1); `outputs/tune_result.json` is gitignored (problem 6); the submission folder is rebuilt. No seller code changed; gate on `e371586`: 53.3, 0 policy, 0 truth, 0 deadlocks, 0 errors.
