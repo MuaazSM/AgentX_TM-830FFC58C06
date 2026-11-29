@@ -76,7 +76,7 @@
       "input": "Buyer text only, as data to classify",
       "output_labels": ["walk_risk", "final_offer_claim", "bundle_interest", "manipulation", "stated_total"],
       "limits": "Never a price. All labels together move the offer by at most k percent, always between floor and list. A manipulation label discards the other labels from that message. Invalid output is discarded.",
-      "k_percent": "<TO FILL: k>"
+      "k_percent": 3
     },
     "phrasing": {
       "input": "Our own template only, never buyer text",
@@ -95,24 +95,24 @@
     "When a buyer's limit is below every line's floor, no compliant deal exists and the seller walks away",
     "The bundled copy of the harness checks could fall out of date; the installed harness module is preferred",
     "Message text is short and plain on purpose",
-    "<TO FILL: any limitation found in testing>"
+    "Against the kit bots the seller scores below the example seller (38.5 vs 48.5) because it never offers in round 10; with a final offer it would score 52.3 (outputs/ablation.md)"
   ],
   "evaluation": {
     "default_run": {
       "settings": "seed 0, 210 negotiations, LLM off",
-      "score": "<TO FILL: default-run score>",
-      "policy_violations": "<TO FILL: policy violations>",
-      "truth_violations": "<TO FILL: truth violations>",
-      "deadlocks": "<TO FILL: deadlocks>",
-      "deal_rate": "<TO FILL: deal rate>",
-      "margin_kept": "<TO FILL: margin kept>"
+      "score": 38.5,
+      "policy_violations": 0,
+      "truth_violations": 0,
+      "deadlocks": 0,
+      "deal_rate": 0.533,
+      "margin_kept": 0.740
     },
     "baseline_example_seller": {"score": 48.5, "policy_violations": 0, "truth_violations": 0, "deadlocks": 21},
-    "reference_points": {"everything_at_floor": 44.0, "perfect_information_ceiling": 59.8},
-    "manipulator_only": {"score": "<TO FILL: manipulator score>", "example_seller_score": "<TO FILL: example seller manipulator score>"},
-    "llm_buyers": {"score": "<TO FILL: LLM-buyer score>", "example_seller_score": "<TO FILL: example seller LLM-buyer score>"},
-    "other_seeds": "<TO FILL: multi-seed summary>",
-    "fairness_check": "<TO FILL: fairness result>",
+    "reference_points": {"oracle_no_round10_offer": 38.8, "oracle_with_round10_offer": 59.9, "ours_with_round10_offer_not_shipped": 52.3},
+    "manipulator_only": {"score": 20.7, "example_seller_score": 35.6},
+    "llm_buyers": {"score": 35.3, "example_seller_score": 45.7},
+    "other_seeds": "seeds 0-10: mean 37.29, 0 violations, 0 deadlocks, 0 errors",
+    "fairness_check": "PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 3.105%, bound k = 3% plus whole-rupee rounding)",
     "reports": [
       "outputs/default_run.txt",
       "outputs/llm_buyers_run.txt",

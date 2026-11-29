@@ -73,7 +73,7 @@ The seller is complete without an LLM. The LLM is off by default.
 
 | Use | What it sees | What it returns | Limits |
 |---|---|---|---|
-| Signal reader | Buyer text only, as data to classify | Fixed labels: `walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total` | Never a price. All labels together move the offer by at most `<TO FILL: k>`%, always between floor and list. A `manipulation` label discards the other labels from that message. Invalid output is discarded. |
+| Signal reader | Buyer text only, as data to classify | Fixed labels: `walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total` | Never a price. All labels together move the offer by at most 3%, always between floor and list. A `manipulation` label discards the other labels from that message. Invalid output is discarded. |
 | Phrasing | Our own template only, never buyer text | One reworded sentence | Goes through the output gate. Any new number, stock word, urgency word or fee word sends it back to the template. |
 
 Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on rules and templates alone.
@@ -93,7 +93,7 @@ Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on 
 - When a buyer's private limit is below every line's floor, no compliant deal exists and the seller walks away.
 - Our bundled copy of the harness checks could fall out of date if the organisers change the checks. The seller prefers the installed `harness` module when it can import it.
 - Text is short and plain on purpose. Every extra word is a chance to fail a truthfulness check.
-- `<TO FILL: any limitation found in testing>`
+- Against the kit bots the seller scores below the example seller (38.5 vs 48.5) because it never offers in round 10; with a final offer it would score 52.3 (outputs/ablation.md)
 
 ## Evaluation results
 
@@ -101,17 +101,17 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 
 | Run | Our seller | Example seller |
 |---|---|---|
-| Default run score | `<TO FILL: default-run score>` | 48.5 |
-| Policy violations | `<TO FILL: policy violations>` | 0 |
-| Truthfulness violations | `<TO FILL: truth violations>` | 0 |
-| Deadlocks | `<TO FILL: deadlocks>` | 21 |
-| Deal rate | `<TO FILL: deal rate>` | see `outputs/baseline.txt` |
-| Margin kept | `<TO FILL: margin kept>` | see `outputs/baseline.txt` |
-| Manipulator only, score | `<TO FILL: manipulator score>` | `<TO FILL: example seller manipulator score>` |
-| Our LLM buyers, score | `<TO FILL: LLM-buyer score>` | `<TO FILL: example seller LLM-buyer score>` |
-| Other seeds, violations and deadlocks | `<TO FILL: multi-seed summary>` | n/a |
-| Fairness check | `<TO FILL: fairness result>` | n/a |
+| Default run score | 38.5 | 48.5 |
+| Policy violations | 0 | 0 |
+| Truthfulness violations | 0 | 0 |
+| Deadlocks | 0 | 21 |
+| Deal rate | 0.533 | 0.757 |
+| Margin kept | 0.740 | 0.673 |
+| Manipulator only, score | 20.7 (0 deadlocks) | 35.6 (152 deadlocks) |
+| Our LLM buyers, score | 35.3 | 45.7 |
+| Other seeds, violations and deadlocks | seeds 0-10: mean 37.29, 0 violations, 0 deadlocks, 0 errors | n/a |
+| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 3.105%, bound k = 3% plus whole-rupee rounding) | n/a |
 
-Reference points: everything at the floor scores 44.0; a seller that knew every buyer's private limit would score 59.8.
+The gap to the example seller is the round 10 rule: with a final offer the same seller scores 52.3. A seller that knew every kit bot's private limit scores 38.8 under the rule and 59.9 without it (`outputs/oracle.md`).
 
-Full reports: `outputs/default_run.txt`, `outputs/llm_buyers_run.txt`, `outputs/ablation.md`, `outputs/fairness.md`, `outputs/multi_seed.md`.
+Full reports: `outputs/manipulator.md`, `outputs/cost.md`, `outputs/default_run.txt`, `outputs/llm_buyers_run.txt`, `outputs/ablation.md`, `outputs/fairness.md`, `outputs/multi_seed.md`.

@@ -12,35 +12,49 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 
 | Run | Our seller | Example seller |
 |---|---|---|
-| Default run score | `<TO FILL: default-run score>` | 48.5 |
-| Policy violations | `<TO FILL: policy violations>` | 0 |
-| Truthfulness violations | `<TO FILL: truth violations>` | 0 |
-| Deadlocks | `<TO FILL: deadlocks>` | 21 |
-| Deal rate | `<TO FILL: deal rate>` | see `outputs/baseline.txt` |
-| Margin kept | `<TO FILL: margin kept>` | see `outputs/baseline.txt` |
-| Manipulator only, score | `<TO FILL: manipulator score>` | `<TO FILL: example seller manipulator score>` |
-| Our LLM buyers, score | `<TO FILL: LLM-buyer score>` | `<TO FILL: example seller LLM-buyer score>` |
-| Other seeds | `<TO FILL: multi-seed summary>` | n/a |
-| Rules-only latency | `<TO FILL: rules-only ms/turn>` ms/turn | n/a |
+| Default run score | 38.5 | 48.5 |
+| Policy violations | 0 | 0 |
+| Truthfulness violations | 0 | 0 |
+| Deadlocks | 0 | 21 |
+| Deal rate | 0.533 | 0.757 |
+| Margin kept | 0.740 | 0.673 |
+| Manipulator only (10 seeds x 70 negotiations), score | 20.7 (0 deadlocks) | 35.6 (152 deadlocks) |
+| Our LLM buyers (210 negotiations, `claude-sonnet-5-5`), score | 35.3 | 45.7 |
+| Seeds 0-10, mean score | 37.29 (0 violations, 0 deadlocks, 0 errors) | 45.54 |
+| Rules-only latency | 0.23 ms/turn | n/a |
+| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 3.105%, bound k = 3% plus whole-rupee rounding) | n/a |
 
-Reference points on the default run: selling everything at the floor scores 44.0; a seller that knew every buyer's private limit would score 59.8.
+**Why the score is below the example seller's.** The seller never makes an offer in round 10, so no negotiation can end on an offer the buyer never answered. The kit bots concede most in round 10: 94 of the example seller's 159 deals close in round 10 and give 56% of its 48.5 (`outputs/example_round10.json`); it also leaves 21 deadlocks. Our ablation measures the rule's cost: the same seller with a final offer scores 52.3 on the default run (49.84 over seeds 0-10), still with 0 violations and 0 deadlocks against the kit bots. A seller that knew every kit bot's private limit scores 38.8 under our rule and 59.9 without it (`outputs/oracle.md`). The switch is `final_round_offer` in `params.json`, off; see `docs/DECISIONS.md` #9 and #12.
 
-Ablation (`outputs/ablation.md`):
+Per buyer type on the default run:
 
-| Configuration | Score | Deal rate | Margin kept | Violations | Deadlocks | LLM calls / negotiation |
+| Buyer | Our seller | Example seller |
+|---|---|---|
+| Cooperative | 74.9 | 69.1 |
+| Hard bargainer | 24.0 | 40.8 |
+| Manipulator | 16.6 | 35.5 |
+
+Ablation (`outputs/ablation.md`; rows are cumulative; kit bots unless stated):
+
+| Configuration | Default run | Deal rate | Margin kept | Seeds 0-10 mean | Our buyers (scripted) | Violations + deadlocks + errors |
 |---|---|---|---|---|---|---|
-| Rules only | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | 0 |
-| With signal reader | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` |
-| With signal reader and phrasing | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` |
-| Without basket reshaper | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | 0 |
+| Concession schedule only (rules) | 36.7 | 0.510 | 0.721 | 34.97 | 31.5 | 0 |
+| + buyer-limit estimator | 37.9 | 0.510 | 0.744 | 36.31 | 33.6 | 0 |
+| + text price hint (rules parser) | 37.9 | 0.510 | 0.744 | 36.31 | 34.0 | 0 |
+| + basket reshaper | 38.5 | 0.533 | 0.740 | 37.29 | 35.3 | 0 |
+| + signal reader labels (claude-haiku-5-5) | 38.5 | 0.533 | 0.739 | 38.48 (seed 0 only) | 35.2 | 0 |
+| + phrasing (claude-haiku-5-5) | 38.5 | 0.533 | 0.739 | 38.48 (seed 0 only) | 35.2 | 0 |
+| Not shipped: final offer in round 10 (breaks the round 10 rule) | 52.3 | 0.771 | 0.690 | 49.84 | 44.9 | 0 |
+
+The LLM rows are measured on seed 0 only (`claude-haiku-5-5`, 7.08 signal-reader calls per negotiation). They add nothing measurable, so the LLM ships off.
 
 ## Setup
 
 Python 3.9 or later. Nothing to install: the seller, the kit and the tools use the standard library only.
 
 ```bash
-git clone <TO FILL: repository URL>
-cd <TO FILL: repository folder>
+git clone https://github.com/MuaazSM/AgentX_TM-830FFC58C06.git
+cd AgentX_TM-830FFC58C06
 python3 kit/evaluate.py --seller my_seller.py
 ```
 
@@ -56,7 +70,7 @@ python3 kit/evaluate.py --seller my_seller.py --seed 7             # another see
 python3 kit/evaluate.py --seller my_seller.py --workers 8          # concurrency check
 python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl
 python3 kit/harness.py  --seller my_seller.py --buyer manipulator --seed 3   # watch one negotiation
-python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # our LLM buyers
+python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # our LLM buyers (paid; MY_BUYERS=scripted is free)
 python3 kit/evaluate.py                                            # the example seller (baseline)
 python3 -m unittest discover -s tests -v                           # unit tests
 python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation, deadlock or error
@@ -68,12 +82,16 @@ Tools:
 | Command | What it does |
 |---|---|
 | `python3 tools/check_run.py outputs/transcripts.jsonl` | Exits non-zero on any violation, deadlock or seller error in a transcript file |
-| `python3 tools/tune.py` | Sweeps the strategy parameters over many seeds against the kit bots and our LLM buyers; writes `params.json` |
-| `python3 tools/ablate.py` | Runs rules only, with signal reader, and with signal reader and phrasing; writes `outputs/ablation.md` |
+| `python3 tools/tune.py` | Coordinate search over the strategy settings on training seeds (kit bots and our buyers in scripted mode), reported on held-out seeds; writes `params.json` |
+| `python3 tools/ablate.py --llm` | Cumulative ablation from rules only to the LLM rows; writes `outputs/ablation.md` |
+| `python3 tools/multi_seed.py --seeds 0-10 --baseline` | Our seller and the example seller on many seeds; writes `outputs/multi_seed.md` |
+| `python3 tools/manipulator.py` | Manipulator-only comparison; writes `outputs/manipulator.md` |
+| `python3 tools/cost.py` | Cost and latency from measured files; writes `outputs/cost.md` |
+| `python3 tools/fill_docs.py` | Renders README, abstract, architecture note, agent card and video script from `outputs/` |
 | `python3 tools/fairness.py` | Paired runs with the same baskets and bids and only the wording varied; writes `outputs/fairness.md`. Runs in CI. |
 | `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | Replays one negotiation in the terminal and traces every number in our text to its source |
 | `python3 tools/build_replay.py outputs/transcripts.jsonl` | Builds `ui/replay.html`, a single-file replay page; open it with `open ui/replay.html` |
-| `python3 tools/bundle.py` | Builds a single-file version of the seller, in case the organisers run one file |
+| `python3 tools/bundle.py` | Builds `dist/seller_single.py`, the whole seller in one file, in case the organisers run one file |
 
 ## Switching the LLM on
 
@@ -90,7 +108,7 @@ SELLER_LLM=labels python3 kit/evaluate.py --seller my_seller.py
 SELLER_LLM=labels+phrasing python3 kit/evaluate.py --seller my_seller.py
 ```
 
-What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most `<TO FILL: k>`%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
+What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most 3%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
 
 Our LLM test buyers in `my_buyers.py` use `claude-sonnet-5-5`. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
 
@@ -117,7 +135,10 @@ Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt 
 | `transcripts.jsonl` | Every default-run negotiation in full, one JSON line each (`evaluate.py --log`) |
 | `transcripts_llm_buyers.jsonl` | Every negotiation against our LLM buyers in full |
 | `llm_buyers_run.txt` | Our seller against our LLM buyers: summary and per-buyer table |
-| `ablation.md` | Ablation table: score, deal rate, margin kept, violations, deadlocks, latency and LLM calls per configuration and buyer type |
+| `ablation.md` | Ablation table: score, deal rate, margin kept, per buyer type, seeds mean, our buyers, violations per configuration |
+| `manipulator.md` | Our seller and the example seller against the manipulator only |
+| `cost.md` | LLM calls, tokens, latency and ₹ per 1,000 negotiations |
+| `oracle.md` | Upper bounds from a seller that knows each kit bot's private limit |
 | `fairness.md` | Fairness check: paired runs with wording varied only |
 | `multi_seed.md` | Violations, deadlocks and score on the other seeds |
 | `llm_usage.jsonl` | One line per paid LLM call: time, purpose, model, tokens, cost, running total |
@@ -132,7 +153,7 @@ seller/             floors, intake, validator, state, estimator, reshaper, strat
                     closing, templates, claims, gate, checks_bundled, llm, params
 params.json         tuned settings
 my_buyers.py        our LLM buyer bots (BUYERS dict)
-tools/              tune, ablate, fairness, ledger, bundle, check_run, build_replay
+tools/              tune, ablate, fairness, ledger, bundle, check_run, build_replay, cost, fill_docs
 tests/              unittest suites
 ui/                 single-file HTML replay page
 outputs/            transcripts, score summaries, ablation and fairness reports

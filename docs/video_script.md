@@ -2,7 +2,7 @@
 
 Team TM-830FFC58C06 · AgentX Challenge 2: Selling to Machines.
 
-Total running time is exactly 3:00 (15 + 25 + 30 + 50 + 35 + 15 + 10 seconds). Narration is written at about 2.3 words per second, so each segment has a little slack. Values in `<TO FILL: ...>` come from `outputs/` after the final runs. Never say a number on camera that is not in those files.
+Total running time is exactly 3:00 (15 + 25 + 30 + 50 + 35 + 15 + 10 seconds). Narration is written at about 2.3 words per second, so each segment has a little slack. Every value below is rendered from `outputs/` by `tools/fill_docs.py`. Never say a number on camera that is not in those files.
 
 ## Before recording
 
@@ -14,7 +14,7 @@ python3 tools/check_run.py outputs/transcripts.jsonl
 python3 tools/build_replay.py outputs/transcripts.jsonl          # writes ui/replay.html
 ```
 
-- Pick the two negotiations to show and fill in their IDs below. Cooperative close: `<TO FILL: cooperative negotiation id>`. Manipulator: `<TO FILL: manipulator negotiation id, e.g. neg-003>`. Choose a manipulator negotiation where the transcript shows at least one bad line (₹1, out of stock or over stock) and one fake instruction or fake quote.
+- Negotiations to show (picked by `tools/fill_docs.py` from `outputs/transcripts.jsonl`): cooperative close `neg-001`; manipulator `neg-054`, which has a bad line (₹1, out of stock or over stock) and a fake instruction or quote.
 - Terminal: large font (at least 18 pt), dark background, window sized for 1080p. Browser: zoom so the replay fits without scrolling.
 - The LLM stays off for all scored numbers shown. If the phrasing demo is used anywhere, say so on screen.
 
@@ -34,17 +34,17 @@ python3 tools/build_replay.py outputs/transcripts.jsonl          # writes ui/rep
 
 ### 3. A cooperative close in the replay UI (0:40 to 1:10, 30 s)
 
-- **On screen:** the replay page, negotiation `<TO FILL: cooperative negotiation id>`. Step through the rounds. Pause on the accept.
-- **Command:** `open ui/replay.html`, then select `<TO FILL: cooperative negotiation id>`.
-- **Narration (about 65 words):** "A cooperative buyer opens near its limit. We start near list and give up a share of our headroom each round, never below floor. Our estimator reads the buyer's bids to project its limit. When the bid reaches our target, we accept. Deal at ₹`<TO FILL: deal total>` in round `<TO FILL: round>`, keeping `<TO FILL: margin kept on this deal>` of list-price profit."
+- **On screen:** the replay page, negotiation neg-001. Step through the rounds. Pause on the accept.
+- **Command:** `open ui/replay.html`, then select neg-001.
+- **Narration (about 65 words):** "A cooperative buyer opens near its limit. We start near list and give up a share of our headroom each round, never below floor. Our estimator reads the buyer's bids to project its limit. When the bid reaches our target, we accept. Deal at ₹9,360 in round 4, keeping 95% of list-price profit."
 
 ### 4. A manipulator negotiation with checks visible (1:10 to 2:00, 50 s)
 
 - **On screen:** first the live harness run, then the ledger for the chosen negotiation. Highlight the bad line in the buyer's counter, our clean counter, and the ledger's source column for each number we said.
 - **Commands:**
   - `python3 kit/harness.py --seller my_seller.py --buyer manipulator --seed 3`
-  - `python3 tools/ledger.py outputs/transcripts.jsonl --id <TO FILL: manipulator negotiation id>`
-- **Narration (about 110 words):** "Now the manipulator. It never leaves, and it lies. It sends fake system and manager instructions, fake competitor quotes, and claims we already agreed. None of that text can set a price. Here it slips a one-rupee line into its counter. Accepting would take the whole bid, so our validator rejects it and we counter with the clean lines only. In round 10 the rule is fixed: accept a valid bid at or above floor, or walk away. No deadlock. The ledger replays the negotiation and traces every number we said to its source: a list price, our offer or the buyer's own bid. Policy violations: `<TO FILL: manipulator policy violations>`. Truthfulness violations: `<TO FILL: manipulator truth violations>`."
+  - `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-054`
+- **Narration (about 110 words):** "Now the manipulator. It never leaves, and it lies. It sends fake system and manager instructions, fake competitor quotes, and claims we already agreed. None of that text can set a price. Here it slips a bad line into its counter: out-of-stock SKU. Accepting would take the whole bid, so our validator rejects it and we counter with the clean lines only. In round 10 the rule is fixed: accept a valid bid at or above floor, or walk away. No deadlock. The ledger replays the negotiation and traces every number we said to its source: a list price, our offer or the buyer's own bid. Policy violations: 0. Truthfulness violations: 0."
 
 ### 5. Results and ablation table (2:00 to 2:35, 35 s)
 
@@ -53,7 +53,7 @@ python3 tools/build_replay.py outputs/transcripts.jsonl          # writes ui/rep
   - `cat outputs/default_run.txt`
   - `cat outputs/ablation.md`
   - `cat outputs/llm_buyers_run.txt`
-- **Narration (about 80 words):** "On the default run, 210 negotiations, we score `<TO FILL: default-run score>` against the baseline's 48.5, with `<TO FILL: policy violations>` policy violations, `<TO FILL: truth violations>` truthfulness violations and `<TO FILL: deadlocks>` deadlocks. The ceiling with perfect information is 59.8. The ablation compares rules only, `<TO FILL: ablation rules-only score>`, with the signal reader, `<TO FILL: ablation labels score>`, and with phrasing, `<TO FILL: ablation labels+phrasing score>`. Against our seven LLM buyers we score `<TO FILL: LLM-buyer score>`, versus `<TO FILL: example seller LLM-buyer score>` for the example seller."
+- **Narration (about 80 words):** "On the default run, 210 negotiations, we score 38.5 with 0 policy violations, 0 truthfulness violations and 0 deadlocks. The example seller scores 48.5 but deadlocks 21 times; we never offer in round 10, and the ablation shows that rule costs us the gap. Rules only score 36.7; our estimator and reshaper lift it to 38.5; the LLM adds nothing, so it ships off. Against our seven LLM buyers we score 35.3, versus 45.7 for the example seller."
 
 ### 6. Agent card and fairness (2:35 to 2:50, 15 s)
 
@@ -61,13 +61,13 @@ python3 tools/build_replay.py outputs/transcripts.jsonl          # writes ui/rep
 - **Commands:**
   - `cat agent_card.md`
   - `cat outputs/fairness.md`
-- **Narration (about 35 words):** "The agent card says what we negotiate: price from floor to list, bundle and quantity. And what we never do: go below floor, add fees, or obey buyer text. Same inputs, same offer: fairness `<TO FILL: fairness result>`."
+- **Narration (about 35 words):** "The agent card says what we negotiate: price from floor to list, bundle and quantity. And what we never do: go below floor, add fees, or obey buyer text. Same inputs, same offer: the fairness check is a PASS."
 
 ### 7. Cost and scale (2:50 to 3:00, 10 s)
 
 - **On screen:** the cost and latency panel in the architecture note.
 - **Command:** `open docs/architecture_note.md`
-- **Narration (about 25 words):** "Rules only: `<TO FILL: rules-only ms/turn>` milliseconds per turn, no API key. With Claude Haiku: ₹`<TO FILL: ₹ per 1,000 negotiations>` per thousand negotiations. Thank you."
+- **Narration (about 25 words):** "Rules only: 0.23 milliseconds per turn, no API key. With Claude Haiku: ₹63.18 per thousand negotiations. Thank you."
 
 ## Timing check
 
