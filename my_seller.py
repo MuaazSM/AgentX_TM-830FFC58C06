@@ -81,9 +81,8 @@ class Seller:
             return {"type": "message"}, [templates.ASK_ITEMS]
         pricer = strategy.Pricer(st.basket, self.store, self.floors)
         self._classify(pricer)
-        if self.params["use_leave_signal"] and not st.fast_buyer and signals.leave_signal(text):
-            st.fast_buyer = True      # bring the remaining concessions forward
-            st.leave_round = st.round
+        if self.params["use_leave_signal"] and st.leave_round is None and signals.leave_signal(text):
+            st.leave_round = st.round   # bring concessions forward (strategy.clock), never past round R-1
         projected = self._projected(pricer)
         labels = self._labels(text)
         st.labels = labels

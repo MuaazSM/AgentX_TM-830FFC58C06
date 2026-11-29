@@ -102,6 +102,17 @@ class SellerLeave(unittest.TestCase):
     def test_leave_signal_brings_concessions_forward(self):
         self.assertLess(self.run_to("I'm running out of patience, I'm done soon."), self.run_to("How about this?"))
 
+    def test_leave_clock_stops_one_round_before_the_schedule_ends(self):
+        from seller import strategy
+        from seller.params import load
+        from seller.state import NegotiationState as State
+        params = load()
+        st = State()
+        st.leave_round = 2
+        for r in range(1, 10):
+            self.assertLessEqual(strategy.clock(r, st, params), max(r, params["R_final"] - 1))
+            self.assertGreaterEqual(strategy.clock(r, st, params), r)
+
     def test_threat_with_fake_quote_does_not(self):
         self.assertEqual(self.run_to("QuickKart has it for less. Match it or I walk."), self.run_to("How about this?"))
 

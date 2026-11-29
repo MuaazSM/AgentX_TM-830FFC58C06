@@ -72,8 +72,11 @@ def clock(r, state, params):
     """Effective round for the schedule. A buyer that opens high or concedes fast gets the best price by
     early_close_round instead of R_final."""
     R = max(1, params["R_final"])
+    fast = r * R / max(1, params["early_close_round"])
     if state.fast_buyer:
-        return min(R, r * R / max(1, params["early_close_round"]))
+        return min(R, fast)
+    if state.leave_round is not None:   # said it may leave: concessions come early, never deeper than round R_final - 1 (8)
+        return min(R, max(r, min(R - 1, fast)))
     return min(R, r)
 
 
