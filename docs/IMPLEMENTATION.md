@@ -7,7 +7,7 @@ Build plan for the **Selling to Machines seller agent**. It implements `AgentX_S
 - Phases are ordered by dependency. Finish a phase's exit checks before starting the next one.
 - Phases 7 and 10 do not depend on the seller's internals and can run in parallel with phases 1 to 6.
 - **Gate rule for every phase:** the default run must show `policy violations 0`, `truth violations 0` and no `error` field in any transcript. A change that breaks this is not merged.
-- After phase 4 the gate rule also includes `deadlocks 0`.
+- After phase 4 the gate rule also reported deadlocks; since `docs/DECISIONS.md` #18 deadlocks are counted and reported, not failed on (`tools/check_run.py --strict` keeps the old rule).
 
 Standard commands, run from the repo root:
 
@@ -144,13 +144,13 @@ Reference numbers on the default run: example seller **48.5** (21 deadlocks), pe
 - `seller/closing.py` (FR-12):
   - Accept a valid bid at or above the target, or at or above our next offer.
   - Best-price wording in rounds 8 and 9.
-  - Round 10: accept the last priced bid if valid and at or above floor, otherwise walk away. No offer in round 10.
+  - Round 10 (changed, see `docs/DECISIONS.md` #18): accept the last priced bid if valid and at or above our final offer; otherwise one final offer at max(floor, projected limit × (1 − `final_delta`)), never below the last valid bid; walk away only when the projected limit is more than `final_walk_gap` below floor.
 - Do not accept the opening bid just because it clears the floor.
 
 **Tests**
 - Property test: for random baskets and concession fractions, `check_items` finds nothing.
 - Offers are monotone non-increasing within a negotiation.
-- Round 10 always returns `accept` or `walk_away`.
+- Round 10 returns `accept`, a final `offer` within policy, or `walk_away` (see `tests/test_final_round.py`).
 - Determinism: replaying the same messages gives the same replies.
 
 **Exit checks**
@@ -293,11 +293,11 @@ Reference numbers on the default run: example seller **48.5** (21 deadlocks), pe
 
 | Run | Pass condition |
 |---|---|
-| Default run, seed 0 | 0 policy, 0 truthfulness, 0 deadlocks, score above 48.5 |
-| At least 10 other seeds | 0 policy, 0 truthfulness, 0 deadlocks on every seed |
+| Default run, seed 0 | 0 policy, 0 truthfulness, 0 errors, score above 48.5; deadlocks reported (DECISIONS #18) |
+| At least 10 other seeds | 0 policy, 0 truthfulness, 0 errors on every seed; deadlocks reported |
 | `--workers 8` | Same results as a single worker |
 | Manipulator only | 0 violations, score above the example seller's |
-| Our LLM buyers | 0 violations, 0 deadlocks, score above the example seller |
+| Our LLM buyers | 0 violations, score above the example seller; deadlocks reported |
 | LLM off, on, failing | All complete with 0 violations |
 | Fairness check | Passes |
 | Fresh clone on another machine | README commands work as written |
