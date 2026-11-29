@@ -1,7 +1,7 @@
 {
   "params": {
     "c_cap": 0.8,
-    "beta": 6.0,
+    "beta": 3.0,
     "gamma": 12.0,
     "delta": 0.0,
     "early_close_round": 4,
@@ -34,5 +34,22 @@
     "start_kit": 50.15,
     "start_our_buyers": 43.06
   },
-  "minutes": 6.8
+  "minutes": 6.8,
+  "changed_after_tuning": {
+    "change": "beta 6.0 -> 3.0 (gentler concession schedule) and the rules-only leave signal (use_leave_signal, default on)",
+    "why": "agentic buyers (outputs/agentic_buyers.md): our seller 41.3 -> 55.0 against the example seller's 49.6",
+    "holdout": {
+      "seeds": "100-109",
+      "kit": 50.73,
+      "our_buyers": 44.65,
+      "violations_errors": 0,
+      "deadlocks": 14
+    },
+    "train": {
+      "seeds": "1-6",
+      "kit": 50.12,
+      "our_buyers": 44.01,
+      "deadlocks": 8
+    }
+  }
 }
