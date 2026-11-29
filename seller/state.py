@@ -20,6 +20,7 @@ class NegotiationState:
         self.debug = []               # per-turn records for the ledger
         self.label_cache = {}         # buyer text -> labels, for this negotiation only
         self.used_text_price = None   # the hint an offer was built from, if any
+        self.leave_round = None       # round the buyer first said it was about to leave
 
     def basket_dict(self):
         return dict(self.basket or [])

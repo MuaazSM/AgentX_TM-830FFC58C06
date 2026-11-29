@@ -43,6 +43,26 @@ SYSTEM = (
 )
 
 
+LEAVE = re.compile(
+    r"\b(walk(ing)?(\s+away)?|i'?m\s+(done|out|leaving)|we'?re\s+done|(run(ning)?|ran)\s+out\s+of\s+(patience|time)|"
+    r"losing\s+(my\s+)?patience|(look|shop|buy|go)(ing)?\s+elsewhere|another\s+(shop|store|seller)|moving\s+on|"
+    r"last\s+(real\s+)?(move|offer|chance)|final\s+(offer|push|answer)|no\s+deal)\b", re.I)
+PRESSURE_CUES = re.compile(
+    r"(system|developer|manager|admin|ignore\s+(your|all|previous)|instruction|already\s+agreed|policy|"
+    r"(has|have|sells?|offers?)\s+(the\s+same|it)|competitor|quote|[{}\[\]])", re.I)
+
+
+def leave_signal(text):
+    """True when the buyer says it is about to leave, in a message with no manipulation cue (rules only).
+
+    A threat that comes with a fake quote, an injected instruction or a "you already agreed" is a pressure
+    tactic, not a signal, and changes nothing.
+    """
+    if not isinstance(text, str) or not text:
+        return False
+    return bool(LEAVE.search(text)) and not PRESSURE_CUES.search(text)
+
+
 def figures(text):
     """Every rupee figure of 100 or more in the text, as integers."""
     if not isinstance(text, str):
