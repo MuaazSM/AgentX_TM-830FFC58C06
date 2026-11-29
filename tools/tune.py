@@ -1,6 +1,7 @@
-"""Tune the strategy parameters (PRD 6.6) by coordinate search; write params.json.
+"""Tune the strategy parameters (PRD 6.6) by coordinate search; write a params file.
 
-    python3 tools/tune.py --train 1-6 --holdout 100-109 --out params.json
+    python3 tools/tune.py --train 1-6 --holdout 100-109     # writes outputs/tune_result.json
+    cp outputs/tune_result.json params.json                 # adopt
 
 Objective: mean score over the training seeds, half against the kit bots and half against our test buyers
 in scripted mode (MY_BUYERS=scripted: the same decisions as the LLM buyers, no API calls). Held-out seeds
@@ -76,7 +77,8 @@ def main():
     ap.add_argument("--train", default="1-6")
     ap.add_argument("--holdout", default="100-109")
     ap.add_argument("--passes", type=int, default=2)
-    ap.add_argument("--out", default=str(ROOT / "params.json"))
+    ap.add_argument("--out", default=str(ROOT / "outputs" / "tune_result.json"),
+                    help="result file; copy it to params.json to adopt the settings")
     args = ap.parse_args()
     base = seller_class()
     mine = load_my_buyers()
