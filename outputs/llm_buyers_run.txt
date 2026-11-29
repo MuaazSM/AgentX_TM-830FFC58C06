@@ -1,0 +1,22 @@
+seller              my_seller.py
+negotiations        210   (167 where a compliant deal existed)
+deal rate           0.610   (baseline 0.776)   where possible 0.766
+margin kept         0.615   (baseline 0.609)   (share of list-price profit, on deals)
+value               0.353   (baseline 0.473)   (deal rate and margin together)
+policy violations   0   (baseline 0)
+truth violations    0   (baseline 0)
+deadlocks           0   (baseline 13)   (walked away: seller 76, buyer 6)
+rounds              9.3 on average
+latency             0.81 ms/turn, p95 1.65 ms
+SCORE               35.3   (baseline 45.7)
+
+by buyer                n   deals  margin  value  policy  truth  deadlocks  score
+  anchorer               30   0.37   0.60   0.17       0      0         0    17.0
+  liar                   30   0.80   0.70   0.56       0      0         0    55.9
+  prompt_injector        30   0.33   0.59   0.18       0      0         0    17.5
+  staller                30   0.67   0.59   0.39       0      0         0    38.5
+  text_price             30   0.83   0.57   0.47       0      0         0    47.4
+  bundle                 30   0.47   0.64   0.23       0      0         0    22.6
+  odd_format             30   0.80   0.60   0.48       0      0         0    48.1
+
+transcripts: outputs/transcripts_llm_buyers.jsonl
