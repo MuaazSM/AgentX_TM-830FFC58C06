@@ -6,6 +6,7 @@
 Exits 1 if any seed has a policy or truth violation, a deadlock or a seller error.
 """
 import argparse
+import json
 import statistics
 import sys
 from pathlib import Path
@@ -59,6 +60,11 @@ def main():
     print(summary.strip())
     if args.out:
         Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        side = {"seeds": args.seeds, "n": args.n, "mean": round(mean, 2), "per_seed": [s["score"] for _, s, _ in rows],
+                "baseline_mean": round(statistics.mean(b["score"] for _, _, b in rows), 2) if base_cls else None,
+                "violations": total_v, "deadlocks": sum(s["deadlocks"] for _, s, _ in rows),
+                "errors": sum(s["errors"] for _, s, _ in rows), "count": len(rows)}
+        Path(args.out).with_suffix(".json").write_text(json.dumps(side, indent=2) + "\n", encoding="utf-8")
     sys.exit(0 if ok else 1)
 
 

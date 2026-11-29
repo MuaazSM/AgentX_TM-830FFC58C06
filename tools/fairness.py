@@ -188,6 +188,7 @@ def main():
                       f"{r['identical_when_labels_match']} identical |"]
         lines.append(f"\nResult: **{'PASS' if ok else 'FAIL'}**.")
         Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        Path(args.out).with_suffix(".json").write_text(json.dumps(dict(rep, passed=ok), indent=2) + "\n", encoding="utf-8")
     sys.exit(0 if ok else 1)
 
 

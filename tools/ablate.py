@@ -9,6 +9,7 @@ The last row turns on a final offer in round 10, which the project rule forbids;
 what that rule costs and is never shipped.
 """
 import argparse
+import json
 import os
 import statistics
 import sys
@@ -95,6 +96,8 @@ def main():
         lines.append(f"\nShipped settings: `params.json` (reshaper {'on' if shipped['use_reshaper'] else 'off'}, "
                      "LLM off by default, no offer in round 10).")
         Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        Path(args.out).with_suffix(".json").write_text(json.dumps(
+            [{"name": n, "scope": sc, **r} for n, r, sc in rows], indent=2) + "\n", encoding="utf-8")
 
 
 def _sp():
