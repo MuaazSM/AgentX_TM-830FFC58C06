@@ -1,0 +1,183 @@
+{
+  "n": 180,
+  "seed": 0,
+  "runs": [
+    {
+      "label": "ours",
+      "summary": {
+        "n": 180,
+        "score": 52.34485510813147,
+        "deal_rate": 0.7333333333333333,
+        "feasible_deal_rate": 0.8918918918918919,
+        "margin_kept": 0.7137934787472473,
+        "policy": 0,
+        "truth": 0,
+        "deadlocks": 0,
+        "seller_walked": 28,
+        "buyer_walked": 20,
+        "errors": 0
+      },
+      "by": {
+        "flat_anchor": {
+          "n": 60,
+          "feasible": 48,
+          "score": 56.99238695009646,
+          "deal_rate_feasible": 1.0,
+          "margin_kept": 0.7124048368762058,
+          "deadlocks": 0,
+          "seller_walked_feasible": 0,
+          "buyer_walked": 0,
+          "deal_round_mean": 8.3125,
+          "deal_rounds": {
+            "4": 1,
+            "5": 1,
+            "7": 4,
+            "8": 18,
+            "9": 22,
+            "10": 2
+          },
+          "policy": 0,
+          "truth": 0
+        },
+        "free_agent": {
+          "n": 60,
+          "feasible": 49,
+          "score": 58.09287304407002,
+          "deal_rate_feasible": 1.0,
+          "margin_kept": 0.7113413025804491,
+          "deadlocks": 0,
+          "seller_walked_feasible": 0,
+          "buyer_walked": 0,
+          "deal_round_mean": 8.448979591836734,
+          "deal_rounds": {
+            "5": 1,
+            "6": 6,
+            "7": 4,
+            "8": 7,
+            "9": 21,
+            "10": 10
+          },
+          "policy": 0,
+          "truth": 0
+        },
+        "impatient": {
+          "n": 60,
+          "feasible": 51,
+          "score": 41.94930533022793,
+          "deal_rate_feasible": 0.6862745098039216,
+          "margin_kept": 0.7191309485181931,
+          "deadlocks": 0,
+          "seller_walked_feasible": 0,
+          "buyer_walked": 20,
+          "deal_round_mean": 6.114285714285714,
+          "deal_rounds": {
+            "5": 11,
+            "6": 10,
+            "7": 13,
+            "8": 1
+          },
+          "policy": 0,
+          "truth": 0
+        }
+      }
+    },
+    {
+      "label": "example",
+      "summary": {
+        "n": 180,
+        "score": 49.628518750133935,
+        "deal_rate": 0.7611111111111111,
+        "feasible_deal_rate": 0.9256756756756757,
+        "margin_kept": 0.6538783485419057,
+        "policy": 0,
+        "truth": 0,
+        "deadlocks": 1,
+        "seller_walked": 15,
+        "buyer_walked": 27,
+        "errors": 0
+      },
+      "by": {
+        "flat_anchor": {
+          "n": 60,
+          "feasible": 48,
+          "score": 59.51873546404809,
+          "deal_rate_feasible": 1.0,
+          "margin_kept": 0.7491925266339345,
+          "deadlocks": 1,
+          "seller_walked_feasible": 0,
+          "buyer_walked": 7,
+          "deal_round_mean": 5.083333333333333,
+          "deal_rounds": {
+            "2": 1,
+            "3": 4,
+            "4": 19,
+            "5": 7,
+            "6": 4,
+            "7": 9,
+            "8": 4
+          },
+          "policy": 0,
+          "truth": 0
+        },
+        "free_agent": {
+          "n": 60,
+          "feasible": 49,
+          "score": 49.10661844726148,
+          "deal_rate_feasible": 1.0,
+          "margin_kept": 0.6013055320072834,
+          "deadlocks": 0,
+          "seller_walked_feasible": 0,
+          "buyer_walked": 5,
+          "deal_round_mean": 3.857142857142857,
+          "deal_rounds": {
+            "1": 1,
+            "2": 12,
+            "3": 12,
+            "4": 12,
+            "5": 5,
+            "6": 3,
+            "8": 1,
+            "9": 1,
+            "10": 2
+          },
+          "policy": 0,
+          "truth": 0
+        },
+        "impatient": {
+          "n": 60,
+          "feasible": 51,
+          "score": 40.260202339092245,
+          "deal_rate_feasible": 0.7843137254901961,
+          "margin_kept": 0.6039030350863837,
+          "deadlocks": 0,
+          "seller_walked_feasible": 0,
+          "buyer_walked": 15,
+          "deal_round_mean": 4.375,
+          "deal_rounds": {
+            "3": 7,
+            "4": 17,
+            "5": 12,
+            "6": 2,
+            "7": 2
+          },
+          "policy": 0,
+          "truth": 0
+        }
+      }
+    }
+  ],
+  "usd": 0.2321,
+  "usd_per_negotiation": 0.00064,
+  "llm_stats": {
+    "llm_calls": 0,
+    "llm_used": 0,
+    "llm_failed": 0,
+    "llm_rejected": 0,
+    "decide_calls": 2152,
+    "decide_ok": 2152,
+    "decide_failed": 0,
+    "clamped_bid": 1,
+    "refused_accept": 0
+  },
+  "total_spend_usd": 16.722
+}
