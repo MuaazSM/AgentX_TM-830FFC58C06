@@ -16,3 +16,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 | 9 Fairness, ablation tool, ledger, bundle | pushed | 37.3 | 0.505 | 0.739 | 0 / 0 | 0 | 56398d8 |
 | 9-10 Tuning, final runs, documents | pushed | 38.5 | 0.533 | 0.740 | 0 / 0 | 0 | e5a079e |
 | 10 Release | tagged v1.0.0 | 38.5 | 0.533 | 0.740 | 0 / 0 | 0 | 0a02d17 |
+| Round 10 final offer | tagged v1.0.1 | 53.3 | 0.771 | 0.691 | 0 / 0 | 0 | 69a0849 |
