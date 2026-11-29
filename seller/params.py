@@ -22,6 +22,7 @@ DEFAULTS = {
     "max_rmse": 0.03,          # estimator: worse fits than this fall back
     "fit_tie": 0.001,          # estimator: fits within this of the best count as ties
     "use_estimator": True,
+    "use_text_hint": True,     # PRD 6.5 text-stated price hint (rules parser; LLM pointer when labels are on)
     "use_reshaper": False,
     "reshape_round": 9,        # earliest round the reshaper may offer a smaller basket
     "final_round_offer": False,  # OFF: project rule is no offer in round 10. On only to measure its cost

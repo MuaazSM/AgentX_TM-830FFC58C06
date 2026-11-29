@@ -93,7 +93,8 @@ class Seller:
             return reshaped
         hint = None
         st.used_text_price = None
-        if not validator.is_priced_bid(message) and not (labels and labels.get("manipulation")):
+        if self.params["use_text_hint"] and not validator.is_priced_bid(message) and \
+                not (labels and labels.get("manipulation")):
             hint = signals.stated_total(labels, text, pricer.L)
             st.text_price = hint if hint is not None else st.text_price
         return closing.decide(st, self.store, self.floors, st.target, text_price=hint, params=self.params)
