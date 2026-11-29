@@ -12,3 +12,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 | 5 Buyer limit estimator | pushed, kept on | 37.3 | 0.505 | 0.739 | 0 / 0 | 0 | bdb3fbb |
 | 6 Basket reshaper | pushed, behind a flag (on: seeds 0-10 mean +1.0) | 37.3 | 0.505 | 0.739 | 0 / 0 | 0 | 970bfa1 |
 | 8 LLM components | pushed, off by default | 37.3 (off, labels, labels+phrasing) | 0.505 | 0.739 | 0 / 0 | 0 | b3f39ec |
+| 7 Our LLM buyers | pushed | scripted buyers 32.8 (example seller 45.7) | 0.567 | 0.572 | 0 / 0 | 0 | 8142e43 |
