@@ -23,7 +23,7 @@ Rebuild everything in this folder with `sh tools/make_submission.sh`.
 ## Manual steps, in order
 
 1. [ ] Register the team at techfest.org if not already done, and confirm the Team ID TM-830FFC58C06 on the portal.
-2. [ ] Post the open questions (PRD section 14) in the portal's Doubt section, in particular whether an offer in round 10 is penalised for the hidden LLM buyers (our seller never makes one; see `docs/DECISIONS.md` #9 and #12).
+2. [ ] Post the open questions (PRD section 14) in the portal's Doubt section, in particular whether the hidden LLM buyers can answer an offer made in round 10 (our seller makes one final offer there; see `docs/DECISIONS.md` #18).
 3. [ ] Record the 3-minute demo video from `docs/video_script.md` (run the "Before recording" commands first).
 4. [ ] Create one Google Drive folder. Upload the three PDFs, `Repo_Link.txt`, the `Dev_Outputs/` folder and the video (in place of `Demo_Video_PLACEHOLDER.txt`).
 5. [ ] Set the folder's sharing to "Anyone with the link can view".
