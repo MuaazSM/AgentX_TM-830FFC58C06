@@ -27,7 +27,7 @@
       "start(negotiation_id)": "Clears all negotiation state",
       "respond(message) -> dict": "Buyer message in, our message out. Never raises."
     },
-    "runtime": "Python 3.9 or later, standard library only",
+    "runtime": "Python 3.10 or later (tested on 3.10 and 3.12), standard library only",
     "concurrency": "One Seller instance per worker thread; no shared mutable state"
   },
   "message_types": {

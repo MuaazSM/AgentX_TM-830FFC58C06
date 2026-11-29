@@ -44,7 +44,7 @@ The LLM rows are measured on seed 0 only (`claude-haiku-5-5`, {{calls}} signal-r
 
 ## Setup
 
-Python 3.9 or later. Nothing to install: the seller, the kit and the tools use the standard library only.
+Python 3.10 or later (tested on 3.10 and 3.12). Nothing to install: the seller, the kit and the tools use the standard library only.
 
 ```bash
 git clone {{repo_url}}.git

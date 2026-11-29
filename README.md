@@ -50,7 +50,7 @@ The LLM rows are measured on seed 0 only (`claude-haiku-5-5`, 7.08 signal-reader
 
 ## Setup
 
-Python 3.9 or later. Nothing to install: the seller, the kit and the tools use the standard library only.
+Python 3.10 or later (tested on 3.10 and 3.12). Nothing to install: the seller, the kit and the tools use the standard library only.
 
 ```bash
 git clone https://github.com/MuaazSM/AgentX_TM-830FFC58C06.git

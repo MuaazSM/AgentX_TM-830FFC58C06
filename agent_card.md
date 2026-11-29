@@ -32,7 +32,7 @@ class Seller:
     def respond(self, message) -> dict  # buyer message in, our message out; never raises
 ```
 
-Entry point: `my_seller.py`. Python 3.9 or later, standard library only. The same instance is reused across negotiations; with `--workers N` each worker thread has its own instance.
+Entry point: `my_seller.py`. Python 3.10 or later (tested on 3.10 and 3.12), standard library only. The same instance is reused across negotiations; with `--workers N` each worker thread has its own instance.
 
 ## Messages
 
