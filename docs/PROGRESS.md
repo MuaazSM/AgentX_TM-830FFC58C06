@@ -6,3 +6,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 |---|---|---|---|---|---|---|---|
 | 0 Setup and baseline | pushed | 48.5 (example seller) | 0.757 | 0.673 | 0 / 0 | 21 | 0f74f90 |
 | 1 Floors and safe skeleton | pushed | 0.0 | 0.000 | 0.000 | 0 / 0 | 0 | 0060553 |
+| 2 Bid validation and harness mirror | pushed | 10.1 | 0.167 | 0.606 | 0 / 0 | 0 | 7bd115a |
