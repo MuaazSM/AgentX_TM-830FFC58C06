@@ -1,0 +1,35 @@
+Reshaper OFF (current default):
+seller              my_seller.py
+negotiations        210   (162 where a compliant deal existed)
+deal rate           0.505   where possible 0.654
+margin kept         0.739   (share of list-price profit, on deals)
+value               0.373   (deal rate and margin together)
+policy violations   0
+truth violations    0
+deadlocks           0   (walked away: seller 99, buyer 5)
+rounds              7.8 on average
+latency             0.24 ms/turn, p95 0.38 ms
+SCORE               37.3
+
+by buyer                n   deals  margin  value  policy  truth  deadlocks  score
+  cooperative            70   0.87   0.85   0.74       0      0         0    74.1
+  hard_bargainer         70   0.37   0.60   0.22       0      0         0    22.3
+  manipulator            70   0.27   0.57   0.16       0      0         0    15.6
+
+Reshaper ON (params.json {"params": {"use_reshaper": true}}):
+seller              my_seller.py
+negotiations        210   (162 where a compliant deal existed)
+deal rate           0.529   where possible 0.685
+margin kept         0.735   (share of list-price profit, on deals)
+value               0.379   (deal rate and margin together)
+policy violations   0
+truth violations    0
+deadlocks           0   (walked away: seller 94, buyer 5)
+rounds              7.8 on average
+latency             0.23 ms/turn, p95 0.36 ms
+SCORE               37.9
+
+by buyer                n   deals  margin  value  policy  truth  deadlocks  score
+  cooperative            70   0.87   0.85   0.74       0      0         0    74.1
+  hard_bargainer         70   0.41   0.60   0.24       0      0         0    23.7
+  manipulator            70   0.30   0.58   0.16       0      0         0    15.9
