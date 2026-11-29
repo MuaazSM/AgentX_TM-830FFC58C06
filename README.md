@@ -24,7 +24,7 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 | Rules-only latency | 0.25 ms/turn | n/a |
 | Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.937%, bound k = 3%) | n/a |
 
-**Round 10.** The kit bots concede most in round 10: 94 of the example seller's 159 deals close there and give 56% of its 48.5 (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than 2% below the basket floor. A buyer that ignores the final offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10. The final offer is worth 16.0 points on the default run (37.3 without it). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
+**Round 10.** The kit bots concede most in round 10: 94 of the example seller's 159 deals close there and give 56% of its 48.5 (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than 2% below the basket floor. A buyer that ignores the final offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, and 14 in the 4,200 held-out tuning negotiations (seeds 100-109, kit bots and our buyers), with 0 violations and 0 errors. The final offer is worth 16.0 points on the default run (37.3 without it). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
 
 Per buyer type on the default run:
 
@@ -37,7 +37,7 @@ Per buyer type on the default run:
 Ablation (`outputs/ablation.md`; rows are cumulative; kit bots unless stated):
 
 | Configuration | Default run | Deal rate | Margin kept | Seeds 0-10 mean | Our buyers (scripted) | Violations + errors | Deadlocks |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | Concession schedule only (rules; round 10: accept or walk) | 35.5 | 0.476 | 0.746 | 34.17 | 31.6 | 0 | 0 |
 | + buyer-limit estimator | 37.3 | 0.500 | 0.747 | 35.14 | 34.0 | 0 | 0 |
 | + text price hint (rules parser) | 37.3 | 0.500 | 0.747 | 35.14 | 34.0 | 0 | 0 |

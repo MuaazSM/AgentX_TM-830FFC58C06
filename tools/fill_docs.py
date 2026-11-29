@@ -127,6 +127,7 @@ def values():
         "rate_date": cost["rate_date"][5:16], "llm_p95": num(cost["llm_p95_ms"], "{:.0f}"),
         "spend": num(sum(u["cost_usd"] for u in usage), "{:.2f}"),
         "oracle_rule": o_rule, "oracle_free": o_free,
+        "tune_dl": params["holdout"].get("deadlocks", 0), "tune_n": f"{2 * 210 * len(range(100, 110)):,}",
         "tune_start": num(params["holdout"]["start_kit"], "{:.2f}"), "tune_end": num(params["holdout"]["kit"], "{:.2f}"),
         "limitation": f"A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: {int(d['dl'][0])} on the default run, {ms['deadlocks']} over seeds {ms['seeds']}, {int(llmb['dl'][0])} against our LLM buyers",
         "repo_url": REPO, "repo_dir": REPO.rsplit("/", 1)[1],

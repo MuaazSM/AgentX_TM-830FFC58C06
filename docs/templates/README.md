@@ -24,7 +24,7 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 | Rules-only latency | {{rules_ms}} ms/turn | n/a |
 | Fairness check | {{fair_summary}} | n/a |
 
-**Round 10.** The kit bots concede most in round 10: {{ex10_deals}} of the example seller's {{ex_deals}} deals close there and give {{ex10_share}} of its {{base_score}} (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than {{walk_gap}} below the basket floor. A buyer that ignores the final offer leaves a deadlock: {{dl}} on the default run, {{ms_dl}} over seeds 0-10. The final offer is worth {{abl_r10_gain}} points on the default run ({{abl_pre_r10}} without it). A seller that knew every kit bot's private limit scores {{oracle_free}} (`outputs/oracle.md`).
+**Round 10.** The kit bots concede most in round 10: {{ex10_deals}} of the example seller's {{ex_deals}} deals close there and give {{ex10_share}} of its {{base_score}} (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than {{walk_gap}} below the basket floor. A buyer that ignores the final offer leaves a deadlock: {{dl}} on the default run, {{ms_dl}} over seeds 0-10, and {{tune_dl}} in the {{tune_n}} held-out tuning negotiations (seeds 100-109, kit bots and our buyers), with 0 violations and 0 errors. The final offer is worth {{abl_r10_gain}} points on the default run ({{abl_pre_r10}} without it). A seller that knew every kit bot's private limit scores {{oracle_free}} (`outputs/oracle.md`).
 
 Per buyer type on the default run:
 
@@ -37,7 +37,7 @@ Per buyer type on the default run:
 Ablation (`outputs/ablation.md`; rows are cumulative; kit bots unless stated):
 
 | Configuration | Default run | Deal rate | Margin kept | Seeds 0-10 mean | Our buyers (scripted) | Violations + errors | Deadlocks |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 {{ablation_rows}}
 
 The LLM rows are measured on seed 0 only (`claude-haiku-5-5`, {{calls}} signal-reader calls per negotiation). They add nothing measurable, so the LLM ships off.
