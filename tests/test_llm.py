@@ -116,6 +116,36 @@ class Bounds(Mocked):
             self.assertEqual(outs[0], outs[1], text)
 
 
+class OfferBound(Mocked):
+    def test_labelled_offer_within_k_of_rules_offer_in_same_state(self):
+        llm.set_transport(lambda body, timeout: reply(json.dumps(
+            {"walk_risk": "high", "final_offer_claim": True, "bundle_interest": True, "manipulation": False,
+             "stated_total": None})))
+        for sc in buyers.make_scenarios(STORE, POLICY, 90, 21):
+            s = self.seller("labels")
+            res = harness.run_negotiation(s, buyers.BUYERS[sc["buyer"]](sc, STORE, random.Random(sc["seed"])), STORE, POLICY)
+            self.assertEqual(res["violations"], [])
+            k = s.params["k"] / 100
+            for d in s.state.debug:
+                if d.get("target_rules") is None or d.get("sent") != "offer" or d.get("target") == d.get("target_rules"):
+                    continue
+                self.assertGreaterEqual(d["target"], (1 - k) * d["target_rules"] - 1)
+
+
+class AuthFailure(Mocked):
+    def test_rejected_key_stops_further_calls(self):
+        import urllib.error
+        calls = []
+
+        def reject(body, timeout):
+            calls.append(1)
+            raise urllib.error.HTTPError("u", 401, "unauthorized", {}, None)
+        llm.set_transport(reject)
+        self.assertIsNone(llm.complete("s", "u", purpose="t"))
+        self.assertTrue(llm._state.get("auth_failed"))
+        llm._state["auth_failed"] = False
+
+
 class TextPrice(unittest.TestCase):
     def state_for(self, sku, rnd, last_offer=None):
         st = NegotiationState("t")
