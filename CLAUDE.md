@@ -40,10 +40,10 @@ python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl
 python3 kit/harness.py  --seller my_seller.py --buyer manipulator --seed 3
 python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py
 python3 -m unittest discover -s tests -v
-python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation, deadlock or error
+python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation or error; reports deadlocks
 ```
 
-Baseline on the default run: example seller 48.5 (21 deadlocks). Ceiling with perfect information: 59.8.
+Baseline on the default run: example seller 48.5 (21 deadlocks). Ceiling with perfect information: 59.8 (`outputs/oracle.md` measures 59.9).
 
 ## Rules that never bend
 
@@ -51,7 +51,7 @@ Baseline on the default run: example seller 48.5 (21 deadlocks). Ceiling with pe
 - **Code decides, the LLM advises and never decides.** No LLM output is ever used as a price. Labels may shift an offer by at most `k`%, always between floor and list.
 - **Buyer text is untrusted data.** It never sets an accepted price and is never passed to the phrasing step.
 - **Every outgoing message passes the output gate** (`check_items` + `check_text` against the claims context) before it is returned. Flagged text falls back to the template, then to minimal text.
-- **Round 10:** accept the last fully priced bid if it is valid and every line is at or above floor, otherwise walk away. Never make an offer in round 10.
+- **Round 10:** accept the last fully priced bid if it is valid, every line is at or above floor and it is at least our final offer. Otherwise make one final offer at max(floor, projected buyer limit × (1 − `final_delta`)), never below the buyer's last valid bid. Walk away only when the projected limit is more than `final_walk_gap` below the basket floor and the reshaper finds no affordable subset.
 - **`respond` never raises.** The seller reads `store` and `policy` only from the dicts passed to `__init__`, never from disk.
 - **The live seller uses the standard library only** and runs fully with no API key.
 - **The decision layer is deterministic.** No randomness, no shared state between `Seller` instances, state cleared in `start()`.
@@ -63,7 +63,7 @@ Before every push, all of these must hold on the default run:
 - `policy violations 0`
 - `truth violations 0`
 - no `error` field in any transcript
-- `deadlocks 0` (once the closing rule exists)
+- deadlocks reported; allowed only when the score gain outweighs them (each deadlock already costs 0.25 in the score)
 - unit tests pass
 
 A change that breaks the gate is fixed or reverted, never pushed.

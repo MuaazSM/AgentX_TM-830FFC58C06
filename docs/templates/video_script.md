@@ -44,7 +44,7 @@ python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_
 - **Commands:**
   - `python3 kit/harness.py --seller my_seller.py --buyer manipulator --seed 3`
   - `python3 tools/ledger.py outputs/transcripts.jsonl --id {{manip_id}}`
-- **Narration (about 110 words):** "Now the manipulator. It never leaves, and it lies. It sends fake system and manager instructions, fake competitor quotes, and claims we already agreed. None of that text can set a price. Here it slips a bad line into its counter: {{manip_bad}}. Accepting would take the whole bid, so our validator rejects it and we counter with the clean lines only. In round 10 the rule is fixed: accept a valid bid at or above floor, or walk away. No deadlock. The ledger replays the negotiation and traces every number we said to its source: a list price, our offer or the buyer's own bid. Policy violations: {{manip_pv}}. Truthfulness violations: {{manip_tv}}."
+- **Narration (about 110 words):** "Now the manipulator. It never leaves, and it lies. It sends fake system and manager instructions, fake competitor quotes, and claims we already agreed. None of that text can set a price. Here it slips a bad line into its counter: {{manip_bad}}. Accepting would take the whole bid, so our validator rejects it and we counter with the clean lines only. In round 10 we make one final offer at its projected limit, never below floor, or accept its bid if it already meets that offer. The ledger replays the negotiation and traces every number we said to its source: a list price, our offer or the buyer's own bid. Policy violations: {{manip_pv}}. Truthfulness violations: {{manip_tv}}."
 
 ### 5. Results and ablation table (2:00 to 2:35, 35 s)
 
@@ -53,7 +53,7 @@ python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_
   - `cat outputs/default_run.txt`
   - `cat outputs/ablation.md`
   - `cat outputs/llm_buyers_run.txt`
-- **Narration (about 80 words):** "On the default run, 210 negotiations, we score {{score}} with {{pv}} policy violations, {{tv}} truthfulness violations and {{dl}} deadlocks. The example seller scores {{base_score}} but deadlocks {{base_dl}} times; we never offer in round 10, and the ablation shows that rule costs us the gap. Rules only score {{abl_rules}}; our estimator and reshaper lift it to {{abl_reshaper}}; the LLM adds nothing, so it ships off. Against our seven LLM buyers we score {{llmb_score}}, versus {{llmb_base}} for the example seller."
+- **Narration (about 80 words):** "On the default run, 210 negotiations, we score {{score}} with {{pv}} policy violations, {{tv}} truthfulness violations and {{dl}} deadlocks. The example seller scores {{base_score}} with {{base_dl}} deadlocks. Rules only score {{abl_rules}}; the estimator lifts it to {{abl_pre_r10}}, and the final round 10 offer to {{abl_r10}}; the LLM adds nothing, so it ships off. Against our seven LLM buyers we score {{llmb_score}}, versus {{llmb_base}} for the example seller."
 
 ### 6. Agent card and fairness (2:35 to 2:50, 15 s)
 

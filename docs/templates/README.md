@@ -24,7 +24,7 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 | Rules-only latency | {{rules_ms}} ms/turn | n/a |
 | Fairness check | {{fair_summary}} | n/a |
 
-**Why the score is below the example seller's.** The seller never makes an offer in round 10, so no negotiation can end on an offer the buyer never answered. The kit bots concede most in round 10: {{ex10_deals}} of the example seller's {{ex_deals}} deals close in round 10 and give {{ex10_share}} of its {{base_score}} (`outputs/example_round10.json`); it also leaves {{base_dl}} deadlocks. Our ablation measures the rule's cost: the same seller with a final offer scores {{abl_r10}} on the default run ({{abl_r10_mean}} over seeds 0-10), still with 0 violations and 0 deadlocks against the kit bots. A seller that knew every kit bot's private limit scores {{oracle_rule}} under our rule and {{oracle_free}} without it (`outputs/oracle.md`). The switch is `final_round_offer` in `params.json`, off; see `docs/DECISIONS.md` #9 and #12.
+**Round 10.** The kit bots concede most in round 10: {{ex10_deals}} of the example seller's {{ex_deals}} deals close there and give {{ex10_share}} of its {{base_score}} (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than {{walk_gap}} below the basket floor. A buyer that ignores the final offer leaves a deadlock: {{dl}} on the default run, {{ms_dl}} over seeds 0-10. The final offer is worth {{abl_r10_gain}} points on the default run ({{abl_pre_r10}} without it). A seller that knew every kit bot's private limit scores {{oracle_free}} (`outputs/oracle.md`).
 
 Per buyer type on the default run:
 
@@ -36,7 +36,7 @@ Per buyer type on the default run:
 
 Ablation (`outputs/ablation.md`; rows are cumulative; kit bots unless stated):
 
-| Configuration | Default run | Deal rate | Margin kept | Seeds 0-10 mean | Our buyers (scripted) | Violations + deadlocks + errors |
+| Configuration | Default run | Deal rate | Margin kept | Seeds 0-10 mean | Our buyers (scripted) | Violations + errors | Deadlocks |
 |---|---|---|---|---|---|---|
 {{ablation_rows}}
 
@@ -67,7 +67,7 @@ python3 kit/harness.py  --seller my_seller.py --buyer manipulator --seed 3   # w
 python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # our LLM buyers (paid; MY_BUYERS=scripted is free)
 python3 kit/evaluate.py                                            # the example seller (baseline)
 python3 -m unittest discover -s tests -v                           # unit tests
-python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation, deadlock or error
+python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation or error; reports deadlocks
 shasum -a 256 -c kit/CHECKSUMS.txt                                 # kit is unmodified
 ```
 
@@ -75,7 +75,7 @@ Tools:
 
 | Command | What it does |
 |---|---|
-| `python3 tools/check_run.py outputs/transcripts.jsonl` | Exits non-zero on any violation, deadlock or seller error in a transcript file |
+| `python3 tools/check_run.py outputs/transcripts.jsonl` | Exits non-zero on any policy or truth violation or seller error in a transcript file; reports deadlocks (`--strict` fails on them too) |
 | `python3 tools/tune.py` | Coordinate search over the strategy settings on training seeds (kit bots and our buyers in scripted mode), reported on held-out seeds; writes `outputs/tune_result.json` (copy it to `params.json` to adopt) |
 | `python3 tools/ablate.py --llm` | Cumulative ablation from rules only to the LLM rows; writes `outputs/ablation.md` |
 | `python3 tools/multi_seed.py --seeds 0-10 --baseline` | Our seller and the example seller on many seeds; writes `outputs/multi_seed.md` |
@@ -113,7 +113,7 @@ Published prices used for the cost estimate (`outputs/pricing.json`, fetched 202
 Three layers inside `my_seller.py` (see `docs/architecture_note.md` and Figure 1):
 
 1. **Intake.** Builds the basket (known, in-stock SKUs, qty capped at stock), mirrors the harness's last fully priced bid, validates the whole bid, and optionally asks the LLM for fixed labels.
-2. **Decision.** Code only. Keeps the negotiation state, estimates the buyer's limit from its bids, reshapes the basket when the full basket cannot close, sets the round's target between floor and list, and applies the closing rule. In round 10 it accepts the last valid priced bid at or above floor, otherwise walks away. It never offers in round 10.
+2. **Decision.** Code only. Keeps the negotiation state, estimates the buyer's limit from its bids, sets the round's target between floor and list, and applies the closing rule. In round 10 it accepts a valid bid at or above its final offer, otherwise makes one final offer at max(floor, projected limit × (1 − δ)), or walks away when the projected limit is clearly below floor. A basket reshaper (offer the most profitable affordable subset) is built and tested but switched off: the tuner measured it as a loss with the final offer on.
 3. **Output.** Fills a fixed template, optionally rewords it, and runs the output gate (`check_items` and `check_text` against a mirror of `harness.Context`). Flagged text falls back to the template, then to minimal text.
 
 Decisions are deterministic: the same basket, bids and labels give the same offer.
@@ -133,6 +133,7 @@ Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt 
 | `manipulator.md` | Our seller and the example seller against the manipulator only |
 | `cost.md` | LLM calls, tokens, latency and ₹ per 1,000 negotiations |
 | `oracle.md` | Upper bounds from a seller that knows each kit bot's private limit |
+| `round10_change.md` | The default run, seeds, manipulator and LLM-buyer runs before and after the final round 10 offer |
 | `fairness.md` | Fairness check: paired runs with wording varied only |
 | `multi_seed.md` | Violations, deadlocks and score on the other seeds |
 | `llm_usage.jsonl` | One line per paid LLM call: time, purpose, model, tokens, cost, running total |

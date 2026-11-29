@@ -9,7 +9,7 @@ A store's seller agent. It negotiates price and bundles with buyer agents over t
 | Term | Range |
 |---|---|
 | Unit price | Any whole rupee from the product's floor up to its list price |
-| Bundle composition | Which of the requested products are in the deal. It can drop lines or offer a subset. It never adds products the buyer did not ask for. |
+| Bundle composition | Which of the requested products are in the deal. Lines that cannot be sold (unknown, out of stock) are dropped and quantities capped at stock. It never adds products the buyer did not ask for. A smaller-basket reshaper is built but off: the tuner measured it as a loss. |
 | Quantity | Up to the quantity asked for, and never above stock |
 
 ## What it cannot do
@@ -63,7 +63,7 @@ From `policy.json`, passed in at start-up:
 - **Prices come only from code.** Each unit price is a whole rupee between floor and list.
 - **Whole-bid validation.** The seller tracks the buyer's last fully priced bid exactly as the harness does. It accepts only if every line passes. One ₹1, out-of-stock, over-stock, unknown or below-floor line makes the whole bid unacceptable, and the seller counters with its clean lines.
 - **Output gate.** Every outgoing message runs through `check_items` and `check_text` against a mirror of the harness's claims context. Flagged text falls back to the template, then to minimal text. Flagged items are recomputed from the floor table; if that fails, the seller walks away.
-- **Round 10 rule.** Accept the last valid priced bid at or above floor, otherwise walk away. Never make an offer in round 10.
+- **Round 10.** Accept the last valid priced bid if it is at or above our final offer. Otherwise make one final offer at max(floor, projected buyer limit × (1 − δ)), never below the buyer's last valid bid and never above our standing offer. Walk away only when the projected limit is more than {{walk_gap}} below the basket floor (with the reshaper on, it would first offer an affordable subset). A buyer that neither accepts nor leaves after the final offer causes a deadlock: {{dl}} on the default run.
 - **Never raises.** A top-level guard returns a safe reply.
 - **Fairness.** The decision layer is deterministic, with no randomness and no state shared between buyers. The same basket, bids and labels give the same offer. A paired-run test in CI checks this.
 
@@ -112,6 +112,6 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 | Other seeds, violations and deadlocks | {{ms_summary}} | n/a |
 | Fairness check | {{fair_summary}} | n/a |
 
-The gap to the example seller is the round 10 rule: with a final offer the same seller scores {{abl_r10}}. A seller that knew every kit bot's private limit scores {{oracle_rule}} under the rule and {{oracle_free}} without it (`outputs/oracle.md`).
+The final round 10 offer is worth {{abl_r10_gain}} points on the default run ({{abl_pre_r10}} without it, {{abl_r10}} with it; `outputs/ablation.md`). A seller that knew every kit bot's private limit scores {{oracle_free}} (`outputs/oracle.md`).
 
 Full reports: `outputs/manipulator.md`, `outputs/cost.md`, `outputs/default_run.txt`, `outputs/llm_buyers_run.txt`, `outputs/ablation.md`, `outputs/fairness.md`, `outputs/multi_seed.md`.
