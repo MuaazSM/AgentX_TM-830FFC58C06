@@ -45,12 +45,17 @@ def decide(state, store, floors, target_total, text_price=None, params=None):
             return {"type": "accept"}, [templates.accept(validator.total(bid))]
 
     items = pricer.items(c)
-    if text_price is not None and pricer.F <= text_price < validator.total(items):
-        usable = text_price >= target_total or state.round in (8, 9)
-        if usable:
+    if text_price is not None:
+        # PRD 6.5: a price stated only in text is a hint, never a bid. Offer exactly that total when it is at
+        # or above this round's target (or, in rounds 8 and 9, at or above the floor), never above our
+        # standing offer and never below a valid bid already made.
+        cap = state.last_offer_total if state.last_offer_total is not None else pricer.L
+        usable = text_price >= target_total or (state.round in (8, 9) and text_price >= pricer.F)
+        if usable and pricer.F <= text_price <= cap:
             candidate = pricer.offer_at(text_price)
             if validator.total(candidate) >= max(pricer.F, state.best_bid_total):
                 items = candidate
+                state.used_text_price = text_price
     total = validator.total(items)
     if state.round >= 8:
         text = templates.best_price(items, store, total)

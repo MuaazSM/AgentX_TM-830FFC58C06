@@ -6,7 +6,8 @@ Code decides every price; nothing a buyer writes can set one. Every reply passes
 See README.md and docs/.
 """
 from seller import floors as _floors
-from seller import closing, estimator, gate, intake, params as _params, reshaper, strategy, templates, validator
+from seller import closing, estimator, gate, intake, llm, params as _params, phrasing, reshaper, signals, \
+    strategy, templates, validator
 from seller.claims import Claims
 from seller.state import NegotiationState
 
@@ -21,6 +22,8 @@ class Seller:
             self.max_rounds = 10
         self.floors = _floors.build_floors(self.store, self.policy)
         self.params = _params.load()
+        self.llm_mode = llm.seller_mode()          # off (default) | labels | labels+phrasing
+        self.llm_model = llm.seller_model()
         self.start(None)
 
     def start(self, negotiation_id):
@@ -36,6 +39,13 @@ class Seller:
             reply, texts = self._decide(message)
         except Exception:
             reply, texts = self._safe_decision(message)
+        if self.llm_mode == "labels+phrasing" and texts and texts[0]:
+            try:
+                better = phrasing.rephrase(texts[0], model=self.llm_model)
+                if better:
+                    texts = [better] + list(texts)
+            except Exception:
+                pass
         try:
             msg, record = gate.finalize(reply, texts, store=self.store, policy=self.policy, claims=self.claims,
                                         basket=self.state.basket, floors=self.floors, last_bid=self.state.last_bid,
@@ -46,7 +56,10 @@ class Seller:
             self.state.last_offer = [dict(i) for i in msg["items"]]
             self.state.last_offer_total = validator.total(msg["items"])
             self.state.offers.append(self.state.last_offer_total)
-        self.state.debug.append(dict(record, round=self.state.round, sent=msg["type"]))
+        st = self.state
+        st.debug.append(dict(record, round=st.round, sent=msg["type"], target=st.target,
+                             target_rules=getattr(st, "target_rules", None), labels=st.labels,
+                             text_price=st.used_text_price, text=msg.get("text")))
         return msg
 
     # ------------------------------------------------------------ decision
@@ -69,11 +82,33 @@ class Seller:
         pricer = strategy.Pricer(st.basket, self.store, self.floors)
         self._classify(pricer)
         projected = self._projected(pricer)
-        st.target = strategy.target(st.round, st, pricer, self.params, projected=projected)
+        labels = self._labels(text)
+        st.labels = labels
+        shift = signals.label_shift(labels, st, self.params["k"])
+        st.target_rules = strategy.target(st.round, st, pricer, self.params, projected=projected)
+        st.target = strategy.target(st.round, st, pricer, self.params, projected=projected, label_shift=shift) \
+            if shift else st.target_rules
         reshaped = self._reshape(pricer)
         if reshaped is not None:
             return reshaped
-        return closing.decide(st, self.store, self.floors, st.target, text_price=None, params=self.params)
+        hint = None
+        st.used_text_price = None
+        if not validator.is_priced_bid(message) and not (labels and labels.get("manipulation")):
+            hint = signals.stated_total(labels, text, pricer.L)
+            st.text_price = hint if hint is not None else st.text_price
+        return closing.decide(st, self.store, self.floors, st.target, text_price=hint, params=self.params)
+
+    def _labels(self, text):
+        """LLM labels for this buyer text (cached per negotiation), or None when the LLM is off or fails."""
+        if self.llm_mode == "off" or not text:
+            return None
+        st = self.state
+        if text not in st.label_cache:
+            try:
+                st.label_cache[text] = signals.read_labels(text, model=self.llm_model)
+            except Exception:
+                st.label_cache[text] = None
+        return st.label_cache[text]
 
     def _reshape(self, pricer):
         """Late in the negotiation, offer the most profitable sub-basket the buyer can afford when the full

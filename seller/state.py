@@ -18,6 +18,8 @@ class NegotiationState:
         self.target = None            # this round's target total
         self.estimate = None          # last buyer-limit estimate
         self.debug = []               # per-turn records for the ledger
+        self.label_cache = {}         # buyer text -> labels, for this negotiation only
+        self.used_text_price = None   # the hint an offer was built from, if any
 
     def basket_dict(self):
         return dict(self.basket or [])
