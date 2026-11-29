@@ -19,5 +19,5 @@
   "llm_ms_per_turn": 1302.18,
   "llm_p95_ms": 2257.34,
   "label_rows_in_usage_log": 2941,
-  "total_api_spend_usd": 7.8956
+  "total_api_spend_usd": 18.8313
 }

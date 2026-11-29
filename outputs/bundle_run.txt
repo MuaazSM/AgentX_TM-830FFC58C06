@@ -1,18 +1,18 @@
 seller              dist/seller_single.py   (python3 tools/bundle.py; run from an empty directory)
 negotiations        210   (162 where a compliant deal existed)
 deal rate           0.771   where possible 1.000
-margin kept         0.691   (share of list-price profit, on deals)
-value               0.533   (deal rate and margin together)
+margin kept         0.688   (share of list-price profit, on deals)
+value               0.531   (deal rate and margin together)
 policy violations   0
 truth violations    0
 deadlocks           0   (walked away: seller 44, buyer 4)
-rounds              7.7 on average
-latency             0.25 ms/turn, p95 0.37 ms
-SCORE               53.3
+rounds              7.5 on average
+latency             0.24 ms/turn, p95 0.35 ms
+SCORE               53.1
 
 by buyer                n   deals  margin  value  policy  truth  deadlocks  score
-  cooperative            70   0.89   0.85   0.75       0      0         0    74.9
+  cooperative            70   0.89   0.84   0.74       0      0         0    74.1
   hard_bargainer         70   0.73   0.62   0.45       0      0         0    45.2
   manipulator            70   0.70   0.57   0.40       0      0         0    39.9
 
-transcripts: bundle.jsonl
+transcripts: /var/folders/zj/_rj3h7ts2bs9nsq6r37cw72r0000gn/T/tmp.OHQV2kmM2E/t.jsonl

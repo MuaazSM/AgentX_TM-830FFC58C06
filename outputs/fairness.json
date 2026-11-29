@@ -2,15 +2,21 @@
   "negotiations": 60,
   "wordings": 8,
   "off": {
-    "pairs": 420,
-    "identical": 420
+    "pairs": 360,
+    "identical": 360
+  },
+  "leave": {
+    "pairs": 60,
+    "identical": 23,
+    "lower_lowest_offer": 12,
+    "largest_gap_percent": 6.027
   },
   "mocked": {
-    "pairs": 420,
-    "max_offer_difference_percent": 2.937,
+    "pairs": 360,
+    "max_offer_difference_percent": 2.943,
     "k_percent": 3.0,
-    "pairs_with_matching_labels": 35,
-    "identical_when_labels_match": 35
+    "pairs_with_matching_labels": 30,
+    "identical_when_labels_match": 30
   },
   "carry_over": {
     "negotiations": 60,
