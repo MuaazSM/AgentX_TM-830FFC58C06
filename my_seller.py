@@ -6,7 +6,7 @@ Code decides every price; nothing a buyer writes can set one. Every reply passes
 See README.md and docs/.
 """
 from seller import floors as _floors
-from seller import gate, intake, params as _params, templates, validator
+from seller import closing, gate, intake, params as _params, strategy, templates, validator
 from seller.claims import Claims
 from seller.state import NegotiationState
 
@@ -61,13 +61,25 @@ class Seller:
                 return {"type": "walk_away"}, [templates.NOTHING_SELLABLE]
         self._track_bid(message)
         if st.round >= self.max_rounds:
-            if st.last_bid is not None and not validator.bid_problems(st.last_bid, st.basket, self.store, self.floors):
-                return {"type": "accept"}, [templates.accept(validator.total(st.last_bid))]
-            return {"type": "walk_away"}, [templates.WALK_AWAY]
+            return closing.final_round(st, self.store, self.floors)
         if not st.basket:
             return {"type": "message"}, [templates.ASK_ITEMS]
-        offer = [{"sku": s, "qty": q, "unit_price": self.store[s]["price"]} for s, q in st.basket]
-        return {"type": "offer", "items": offer}, [templates.offer(offer, self.store, validator.total(offer))]
+        pricer = strategy.Pricer(st.basket, self.store, self.floors)
+        self._classify(pricer)
+        st.target = strategy.target(st.round, st, pricer, self.params, projected=None)
+        return closing.decide(st, self.store, self.floors, st.target, text_price=None, params=self.params)
+
+    def _classify(self, pricer):
+        """A buyer whose opening bid on our lines is already at or near our floor may close (or leave) early."""
+        st = self.state
+        if st.fast_buyer or not st.bids or pricer.L <= 0:
+            return
+        floor_share = pricer.F / pricer.L
+        first = st.bids[0][1]
+        step = max((b[1] - a[1] for a, b in zip(st.bids, st.bids[1:])), default=0.0)
+        if first >= floor_share - self.params.get("fast_open_gap", 0.0) or \
+                step >= self.params.get("fast_step", 0.25) * (1 - floor_share):
+            st.fast_buyer = True
 
     def _track_bid(self, message):
         """Mirror the harness's last fully priced bid and record the bid on our lines as a share of list."""

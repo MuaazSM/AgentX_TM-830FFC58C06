@@ -8,14 +8,16 @@ from pathlib import Path
 PARAMS_FILE = Path(__file__).resolve().parent.parent / "params.json"
 
 DEFAULTS = {
-    "c_cap": 0.6,              # largest planned concession before the final rounds
-    "beta": 2.0,               # schedule shape; higher concedes later
+    "c_cap": 1.0,              # largest planned concession before the final rounds
+    "beta": 4.0,               # schedule shape; higher concedes later
     "gamma": 2.0,              # how fast the target moves from schedule to projected limit
     "delta": 0.02,             # safety margin under the projected limit
     "R_final": 9,              # last round in which we make an offer
-    "early_close_round": 5,    # best price on the table by this round for a fast-conceding buyer
+    "early_close_round": 6,    # best price on the table by this round for a fast-conceding buyer
     "bundle_bonus": 0.05,      # extra concession fraction for multi-line or multi-unit baskets
     "k": 3.0,                  # largest shift, in % of the offered total, that LLM labels may cause
+    "fast_open_gap": 0.05,     # opening bid share within this of the floor share marks a fast buyer
+    "fast_step": 0.25,         # one bid step of this share of headroom marks a fast buyer
     "use_estimator": True,
     "use_reshaper": False,
 }
