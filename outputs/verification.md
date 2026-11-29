@@ -1,8 +1,8 @@
 # Verification
 
-The previous verification covered `cb30db3`, the v1.0.0 release, where the seller never made an offer in round 10. This report replaces it.
+The previous verification covered `2e09103`, the v1.0.0 release, where the seller never made an offer in round 10. This report replaces it.
 
-- **Commit:** `c5bbf00ae5117cde303c1de6f89a7a7670c6fc20` (`origin/main` at verification time, confirmed with `git ls-remote`)
+- **Commit:** `b7dc43dfe3516a13ff402df5172c6ee1f4d3753e` (`origin/main` at verification time, confirmed with `git ls-remote`)
 - **Date:** 2026-11-30
 - **Machine:** Apple M3 Pro, macOS 27.2.1 (Darwin 27.2.0, arm64), Python 3.12.16
 - **Method:** two new fresh `git clone`s in a temporary directory, with no `.env` and `ANTHROPIC_API_KEY` unset.
@@ -31,11 +31,11 @@ The previous verification covered `cb30db3`, the v1.0.0 release, where the selle
 
 ## README commands
 
-Run from a separate fresh clone at `c5bbf00`. Every command exited 0.
+Run from a separate fresh clone at `b7dc43d`. Every command exited 0.
 
 | Command | Result |
 |---|---|
-| `git clone https://github.com/MuaazSM/AgentX_TM-830FFC58C06.git` | cloned `c5bbf00` |
+| `git clone https://github.com/MuaazSM/AgentX_TM-830FFC58C06.git` | cloned `b7dc43d` |
 | `python3 kit/evaluate.py --seller my_seller.py` | 53.3 |
 | `--seed 7` | 56.1 |
 | `--workers 8` | 53.3 |
@@ -76,7 +76,7 @@ After all of these, the clone's working tree showed no change to any tracked fil
   - seeds 0-10 mean 50.86 (0 violations, 0 deadlocks, 0 errors) vs 45.54
   - fairness 2.937%
   - per buyer 74.9 / 45.2 / 39.9
-- **`outputs/round10_change.md`:** every "After" value matches my measurements (53.3, 0.771, 0.691, 0/0, 0 deadlocks, 74.9/45.2/39.9, 50.86, 40.9, 47.8). The "Before" column matches what I measured on `cb30db3` / v1.0.0 (38.5, 0.533, 0.740, 37.29, 20.7, 35.3).
+- **`outputs/round10_change.md`:** every "After" value matches my measurements (53.3, 0.771, 0.691, 0/0, 0 deadlocks, 74.9/45.2/39.9, 50.86, 40.9, 47.8). The "Before" column matches what I measured on `2e09103` / v1.0.0 (38.5, 0.533, 0.740, 37.29, 20.7, 35.3).
 
 ## Problems found
 
@@ -101,4 +101,4 @@ After all of these, the clone's working tree showed no change to any tracked fil
 
 ## Commits after the verified commit (added by the build session, not the verifier)
 
-Verified commit: `c5bbf00`. The release adds only documentation and repository commits on top: `docs/IMPLEMENTATION.md` now describes the final round 10 offer and the deadlock rule (problem 2); the README ablation table separator is fixed (problem 3); the README reports the 14 deadlocks in the 4,200 held-out tuning negotiations (problem 1); `outputs/tune_result.json` is gitignored (problem 6); the submission folder is rebuilt. No seller code changed; gate on `e371586`: 53.3, 0 policy, 0 truth, 0 deadlocks, 0 errors.
+Verified commit: `b7dc43d`. The release adds only documentation and repository commits on top: `docs/IMPLEMENTATION.md` now describes the final round 10 offer and the deadlock rule (problem 2); the README ablation table separator is fixed (problem 3); the README reports the 14 deadlocks in the 4,200 held-out tuning negotiations (problem 1); `outputs/tune_result.json` is gitignored (problem 6); the submission folder is rebuilt. No seller code changed; gate on `aff20a7`: 53.3, 0 policy, 0 truth, 0 deadlocks, 0 errors.

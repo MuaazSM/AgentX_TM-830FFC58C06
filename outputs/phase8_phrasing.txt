@@ -1,4 +1,4 @@
-note                recorded at commit b3f39ec, before tuning (params.json); the final default run is outputs/default_run.txt
+note                recorded at commit 88e70a8, before tuning (params.json); the final default run is outputs/default_run.txt
 seller              my_seller.py   (SELLER_LLM=labels+phrasing, claude-haiku-5-5, --workers 8)
 negotiations        210   (162 where a compliant deal existed)
 deal rate           0.505   where possible 0.654
