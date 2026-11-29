@@ -14,6 +14,8 @@ class NegotiationState:
         self.best_bid_total = 0       # B: highest valid bid total on the full basket
         self.text_price = None        # text-stated price hint (a total), never a bid
         self.labels = None            # last LLM labels used
+        self.fast_buyer = False       # opened high or conceding fast: bring the schedule forward
+        self.target = None            # this round's target total
         self.debug = []               # per-turn records for the ledger
 
     def basket_dict(self):
