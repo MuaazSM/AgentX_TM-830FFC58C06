@@ -28,6 +28,7 @@ jobs:
             python kit/evaluate.py --seller my_seller.py --log ci_transcripts.jsonl
             python tools/check_run.py ci_transcripts.jsonl
             python tools/fairness.py --n 30
+            python tools/fill_docs.py --check
           else
             python kit/evaluate.py
           fi
