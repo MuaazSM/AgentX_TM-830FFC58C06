@@ -10,5 +10,5 @@ Command: `python3 tools/cost.py`. Calls counted on `phase8_labels.jsonl` (210 ne
 | Tokens per call (in / out) | 702 / 51 |
 | Cost per call | US$0.000096 |
 | Signal reader, per 1,000 negotiations | US$0.680 = ₹63.18 |
-| Signal reader + phrasing, per 1,000 negotiations | US$0.949 = ₹88.2 |
-| Total API spend for this project so far | US$6.3617 of US$25 |
+| Signal reader + phrasing, per 1,000 negotiations | US$0.949 = ₹88.19 |
+| Total API spend for this project so far | US$6.3619 of US$25 |

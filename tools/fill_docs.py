@@ -169,6 +169,9 @@ def main():
     if n > 500:
         raise SystemExit("abstract is over 500 words")
     stale = [dest for dest, t in files.items() if (ROOT / dest).read_text(encoding="utf-8") != t] if args.check else []
+    usage = [json.loads(l) for l in (OUT / "llm_usage.jsonl").read_text().splitlines() if l.strip()]
+    if args.check and json.loads((OUT / "cost.json").read_text())["total_api_spend_usd"] != round(sum(u["cost_usd"] for u in usage), 4):
+        stale.append("outputs/cost.json (run python3 tools/cost.py)")
     if args.check:
         print("stale: " + ", ".join(stale) if stale else "all documents match outputs/")
         sys.exit(1 if stale else 0)

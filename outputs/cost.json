@@ -11,7 +11,7 @@
   "usd_per_1000_labels": 0.68,
   "inr_per_1000_labels": 63.18,
   "usd_per_1000_labels_phrasing": 0.949,
-  "inr_per_1000_labels_phrasing": 88.2,
+  "inr_per_1000_labels_phrasing": 88.19,
   "usd_to_inr": 92.944558,
   "rate_date": "Sun, 29 Nov 2026 00:02:31 +0000",
   "rules_ms_per_turn": 0.23,
@@ -19,5 +19,5 @@
   "llm_ms_per_turn": 1302.18,
   "llm_p95_ms": 2257.34,
   "label_rows_in_usage_log": 2941,
-  "total_api_spend_usd": 6.3617
+  "total_api_spend_usd": 6.3619
 }
