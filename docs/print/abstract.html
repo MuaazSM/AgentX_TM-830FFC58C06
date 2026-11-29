@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Abstract: Selling to Machines</title>
+<link rel="stylesheet" href="../assets/print.css">
+</head>
+<body>
+
+<header class="doc-header">
+  <div>
+    <div class="kicker">AgentX · Challenge 2 · Selling to Machines</div>
+    <h1>Selling to Machines: a seller agent where code decides</h1>
+    <div class="sub">Round 1 abstract: impact, cost, innovation, build</div>
+  </div>
+  <div class="meta"><b>Team TM-830FFC58C06</b><br>github.com/MuaazSM/AgentX_TM-830FFC58C06<br>Release <b>v1.0.4</b></div>
+</header>
+
+<div class="callout claim">Code decides, the LLM only advises. Every number the seller says traces to the store data, its own offers or the buyer's bids.</div>
+
+<section class="kpis">
+  <div class="kpi"><div class="v">53.1 <small>vs 48.5</small></div><div class="l">Default-run score, ours vs example seller</div></div>
+  <div class="kpi"><div class="v">0 / 0 / 0</div><div class="l">Policy / truthfulness violations / deadlocks</div></div>
+  <div class="kpi"><div class="v">52.3 <small>vs 49.6</small></div><div class="l">Agentic LLM buyers, ours vs example</div></div>
+  <div class="kpi"><div class="v">0.25 <small>ms</small></div><div class="l">Per turn, rules only, no API key</div></div>
+</section>
+
+<div class="cols">
+  <div>
+    <h2>Impact</h2>
+    <p>Shoppers are starting to send AI agents to buy. Sellers facing them accept below-cost deals, get anchored by fake budgets and deadlock.</p>
+    <p>Built for a small online store that faces AI buyers: it runs on the Python standard library at 0.25 ms per turn, with no API key and no cost per negotiation.</p>
+    <table class="compact">
+      <thead><tr><th>Run</th><th class="num">Ours</th><th class="num">Example</th></tr></thead>
+      <tbody>
+        <tr><td>Default run, 210 negotiations</td><td class="num ours">53.1</td><td class="num">48.5</td></tr>
+        <tr><td>11 seeds, mean</td><td class="num ours">50.60</td><td class="num">45.54</td></tr>
+        <tr><td>Manipulator only</td><td class="num ours">40.9</td><td class="num">35.6</td></tr>
+        <tr><td>Scripted buyers, LLM text</td><td class="num ours">47.5</td><td class="num">45.7</td></tr>
+        <tr><td>Agentic buyers</td><td class="num ours">52.3</td><td class="num">49.6</td></tr>
+        <tr><td>Deadlocks, default run</td><td class="num ours">0</td><td class="num">21</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cost estimate</h2>
+    <table class="compact">
+      <thead><tr><th>Mode</th><th class="num">Per turn</th><th class="num">Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Rules only (default)</td><td class="num ours">0.25 ms</td><td class="num ours">US$0</td></tr>
+        <tr><td>With LLM labels, p95</td><td class="num">2257 ms</td><td class="num">7.08 calls / negotiation</td></tr>
+        <tr><td>Per 1,000 negotiations</td><td class="num">n/a</td><td class="num">₹63.18</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted"><code>claude-haiku-5-5</code> at US$0.10 in / US$0.50 out per million tokens. Total API spend for testing: US$18.83.</p>
+  </div>
+
+  <div>
+    <h2>Innovation</h2>
+    <ul>
+      <li><b>Output gate.</b> The harness's own checks run on every message before it leaves.</li>
+      <li><b>Whole-bid validation.</b> One ₹1 or out-of-stock line makes the whole bid unacceptable.</li>
+      <li><b>Fenced LLM.</b> Labels move an offer by at most 3%, between floor and list; never a price.</li>
+      <li><b>Limit estimator.</b> Projects the buyer's limit from its bids; round 10 offers it, never below floor.</li>
+      <li><b>Leave signal.</b> Earlier concessions when a buyer says it will leave: at most 6.0% lower, never below floor.</li>
+      <li><b>Traceable numbers.</b> A ledger maps every number we say to its source.</li>
+    </ul>
+
+    <h2>Build summary</h2>
+    <ul>
+      <li>One <code>Seller</code> class in three layers: intake, decision, output.</li>
+      <li>Ten test buyers: seven scripted with LLM-written text, three agentic.</li>
+      <li>Held-out seeds 100-109: 50.15 before tuning, 50.73 shipped.</li>
+      <li>Kit unmodified and checksummed; CI runs the tests, the default run and the fairness check.</li>
+    </ul>
+    <p class="small muted">Ablation, default-run score:</p>
+    <table class="compact">
+      <thead><tr><th class="num">Rules</th><th class="num">+ Estimator</th><th class="num">+ Final offer</th><th class="num">+ LLM</th></tr></thead>
+      <tbody><tr><td class="num">35.4</td><td class="num">37.1</td><td class="num ours">53.1</td><td class="num">53.0</td></tr></tbody>
+    </table>
+    <div class="callout">Agentic buyers: impatient buyers went from 13.3 to 41.9 after the leave signal, and we lead on two of three.</div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Architecture Note: Selling to Machines</title>
+<link rel="stylesheet" href="../assets/print.css">
+<style>
+  /* one page: the figure takes the height the text below leaves it */
+  .arch figure img { max-height: 121mm; object-fit: contain; }
+  .arch .cols { gap: 5mm; }
+  .arch h2 { margin-top: 0; }
+  .arch ol.steps li, .arch ul li { margin-bottom: .9mm; }
+  .arch .kpis { margin: 1mm 0 3mm; }
+  .arch table { margin-bottom: 0; }
+</style>
+</head>
+<body class="arch">
+
+<header class="doc-header">
+  <div>
+    <div class="kicker">AgentX · Challenge 2 · Selling to Machines</div>
+    <h1>Architecture note</h1>
+    <div class="sub">One seller class, three layers; code decides, the LLM never does</div>
+  </div>
+  <div class="meta"><b>Team TM-830FFC58C06</b><br>github.com/MuaazSM/AgentX_TM-830FFC58C06<br>Release <b>v1.0.4</b></div>
+</header>
+
+<figure>
+  <img src="../figures/figure1_live_loop.png" alt="Figure 1: the live loop from the starter kit through intake, decision and output inside my_seller.py and back">
+  <figcaption>Figure 1. Live loop. Full-size figure: <code>Architecture_Figure_A3.pdf</code></figcaption>
+</figure>
+
+<div class="cols">
+  <div>
+    <h2>Live loop</h2>
+    <ol class="steps">
+      <li><b>Buyer JSON in:</b> message and round, at most 10.</li>
+      <li><b>Intake:</b> basket, last priced bid, whole-bid check.</li>
+      <li><b>Decision:</b> code sets a target, floor to list.</li>
+      <li><b>Output:</b> a fixed template through the gate.</li>
+      <li><b>Reply:</b> only a checked message goes back.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Why violations are zero by construction</h2>
+    <ul>
+      <li><b>Prices from code.</b> Whole rupees between floor and list; floor as in <code>harness.floor_price()</code>.</li>
+      <li><b>Whole-bid check.</b> <code>check_items</code> runs on the whole bid: one ₹1 or out-of-stock line rejects it.</li>
+      <li><b>Output gate.</b> <code>check_items</code> and <code>check_text</code> run on every message we send.</li>
+      <li><b>Fenced LLM.</b> Labels move an offer by at most 3%; the leave signal by at most 6.0%, never below floor.</li>
+      <li><b>Round 10.</b> One final offer at the projected limit, or accept a bid at or above it.</li>
+    </ul>
+  </div>
+</div>
+
+<section class="kpis three">
+  <div class="kpi"><div class="v">53.1 <small>vs 48.5</small></div><div class="l">Default-run score, ours vs example seller</div></div>
+  <div class="kpi"><div class="v">0 / 0 / 0 <small>vs 21 deadlocks</small></div><div class="l">Policy / truthfulness violations / deadlocks</div></div>
+  <div class="kpi"><div class="v">52.3 <small>vs 49.6</small></div><div class="l">Agentic LLM buyers, ours vs example</div></div>
+</section>
+
+<table class="compact">
+  <thead><tr><th>Mode</th><th class="num">Latency per turn</th><th class="num">LLM calls / negotiation</th><th class="num">₹ per 1,000 negotiations</th></tr></thead>
+  <tbody>
+    <tr><td>Rules only, default (no API key)</td><td class="num ours">0.25 ms</td><td class="num ours">0</td><td class="num ours">₹0</td></tr>
+    <tr><td>With <code>claude-haiku-5-5</code> labels, p95</td><td class="num">2257 ms</td><td class="num">7.08</td><td class="num">₹63.18</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

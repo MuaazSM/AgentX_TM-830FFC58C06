@@ -19,8 +19,12 @@ OUT = ROOT / "outputs"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT))
 TARGETS = {"README.md": "README.md", "abstract.md": "docs/abstract.md", "architecture_note.md": "docs/architecture_note.md",
-           "video_script.md": "docs/video_script.md", "agent_card.md": "agent_card.md", "agent_card.json": "agent_card.json"}
+           "video_script.md": "docs/video_script.md", "agent_card.md": "agent_card.md", "agent_card.json": "agent_card.json",
+           # print versions: HTML styled by docs/assets/print.css, turned into the PDFs by tools/make_pdfs.sh
+           "abstract.html": "docs/print/abstract.html", "architecture_note.html": "docs/print/architecture_note.html",
+           "agent_card.html": "docs/print/agent_card.html"}
 REPO = "https://github.com/MuaazSM/AgentX_TM-830FFC58C06"
+RELEASE = "v1.0.4"   # the tag the documents are released under
 
 
 def evaluate_txt(path):
@@ -141,7 +145,12 @@ def values():
         "tune_after": num(params["changed_after_tuning"]["holdout"]["kit"], "{:.2f}"),
         "tune_after_ours": num(params["changed_after_tuning"]["holdout"]["our_buyers"], "{:.2f}"),
         "tune_end_ours": num(params["holdout"]["our_buyers"], "{:.2f}"),
-        "limitation": f"A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: {int(d['dl'][0])} on the default run, {ms['deadlocks']} over seeds {ms['seeds']}, {int(llmb['dl'][0])} against our scripted buyers, {ag_runs['ours']['summary']['deadlocks']} against our agentic buyers",
+        "limitation": (f"A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: {int(d['dl'][0])} on the "
+                       f"default run, {ms['deadlocks']} over seeds {ms['seeds']}, {int(llmb['dl'][0])} against our scripted buyers and "
+                       f"{ag_runs['ours']['summary']['deadlocks']} against our agentic buyers, but "
+                       f"{params['changed_after_tuning']['holdout']['deadlocks']} in "
+                       f"{params['changed_after_tuning']['holdout']['negotiations']:,} held-out negotiations on seeds 100-109, "
+                       f"{params['changed_after_tuning']['holdout']['deadlocks_scripted']} of them against scripted buyers"),
         "ag_n": ag["n"], "ag_per": ag["n"] // 3, "ag_ours": num(ag_runs["ours"]["summary"]["score"]),
         "ag_ex": num(ag_runs["example"]["summary"]["score"]), "ag_dl": ag_runs["ours"]["summary"]["deadlocks"],
         "ag_ex_dl": ag_runs["example"]["summary"]["deadlocks"],
@@ -158,6 +167,19 @@ def values():
             v[f"ag_{short}_{tag}_margin"] = num(b["margin_kept"], "{:.3f}")
             v[f"ag_{short}_{tag}_round"] = num(b["deal_round_mean"], "{:.1f}")
             v[f"ag_{short}_{tag}_walk"] = b["buyer_walked"]
+    before = {r["label"]: r for r in json.loads((OUT / "agentic_buyers_before.json").read_text())["runs"]}
+    lead = sum(ag_runs["ours"]["by"][b]["score"] > ag_runs["example"]["by"][b]["score"] for b in ag_runs["ours"]["by"])
+    words_n = {0: "none", 1: "one", 2: "two", 3: "all three"}
+    hold = params["changed_after_tuning"]["holdout"]
+    pricing = json.loads((OUT / "pricing.json").read_text())
+    haiku = pricing["models"]["claude-haiku-5-5"]
+    v.update(release=RELEASE, repo_short=REPO.split("//", 1)[1],
+             ag_imp_before=num(before["ours"]["by"]["impatient"]["score"]),
+             ag_before=num(before["ours"]["summary"]["score"]),
+             ag_lead=words_n[lead], ag_lead_n=lead,
+             tune_dl_now=hold["deadlocks"], tune_dl_kit=hold["deadlocks_kit"], tune_dl_scripted=hold["deadlocks_scripted"],
+             tune_n_now=f"{hold['negotiations']:,}",
+             haiku_in=f"{haiku['input']:.2f}", haiku_out=f"{haiku['output']:.2f}", pricing_url=pricing["source"])
     ex10 = json.loads((OUT / "example_round10.json").read_text())
     v.update(ex10_deals=ex10["deals_in_round_10"], ex_deals=ex10["deals"],
              ex10_share=f"{100 * ex10['share_of_score_from_round_10_deals']:.0f}%")

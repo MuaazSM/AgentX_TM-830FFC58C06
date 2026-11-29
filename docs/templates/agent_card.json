@@ -1,5 +1,6 @@
 {
   "name": "Selling to Machines seller agent",
+  "release": "{{release}}",
   "team_id": "TM-830FFC58C06",
   "competition": "Techfest IIT Bombay 2026-27, AgentX Challenge 2: Selling to Machines",
   "description": "A store's seller agent that negotiates price and bundles with buyer agents over the starter kit's JSON message format. Code decides, the LLM advises and never decides.",

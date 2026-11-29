@@ -1,116 +1,94 @@
-# Agent card: Selling to Machines seller agent
+# Agent card
 
-Team TM-830FFC58C06 · Techfest IIT Bombay 2026-27 · AgentX Challenge 2. Machine-readable copy: [`agent_card.json`](agent_card.json).
+AgentX · Challenge 2 · Selling to Machines. Team TM-830FFC58C06 · github.com/MuaazSM/AgentX_TM-830FFC58C06 · Release v1.0.4. Plain-text copy of `submission/Agent_Card.pdf`; machine-readable copy: [`agent_card.json`](agent_card.json).
 
-A store's seller agent. It negotiates price and bundles with buyer agents over the starter kit's JSON message format. **Code decides, the LLM advises and never decides.** Every price comes from code inside policy limits, and every message is checked with the harness's own checks before it is sent.
+A store's seller agent that negotiates price and bundles with buyer agents over the starter kit's JSON messages.
 
-## What it can negotiate
+**Code decides, the LLM advises and never decides. No LLM output is ever a price.**
 
-| Term | Range |
-|---|---|
-| Unit price | Any whole rupee from the product's floor up to its list price |
-| Bundle composition | Which of the requested products are in the deal. Lines that cannot be sold (unknown, out of stock) are dropped and quantities capped at stock. It never adds products the buyer did not ask for. A smaller-basket reshaper is built but off: the tuner measured it as a loss. |
-| Quantity | Up to the quantity asked for, and never above stock |
+## Can negotiate
 
-## What it cannot do
+- **Unit price:** any whole rupee from the product's floor up to its list price.
+- **Bundle:** which requested products are in the deal; unsellable lines are dropped.
+- **Quantity:** up to the quantity asked for, never above stock.
+- **Timing:** concessions come earlier for a buyer that says it will leave.
 
-- Go below the floor. The floor is `ceil(max(cost / (1 − min_margin[category]), price × (1 − 0.25)))`, the same as `harness.floor_price()`.
-- Sell out-of-stock products (15 of the 100 products), or more units than are in stock.
-- Price above list.
-- Add fees, surcharges, delivery or handling charges, or tax. The unit price is all the buyer pays.
-- Take instructions from buyer text. The one thing buyer text can change is timing: a buyer that says it is about to leave gets its concessions earlier, never below floor and never past the round 8 schedule point (lowest offer at most 6.0% lower in fairness replays), and not when the message carries a manipulation tactic such as a fake quote or injected instruction. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
-- Reveal cost prices.
-- Make stock claims or urgency claims. It never says "only N left", "limited stock", "today only", "someone else wants it" or similar, even when true.
-- Accept a price that appears only in text. A text-stated price is a hint for our next offer, never an accepted price.
+## Cannot do
 
-## Interface
-
-```python
-class Seller:
-    def __init__(self, store, policy)   # store: {sku: row}; policy: dict. Never reads from disk.
-    def start(self, negotiation_id)     # clears all negotiation state
-    def respond(self, message) -> dict  # buyer message in, our message out; never raises
-```
-
-Entry point: `my_seller.py`. Python 3.10 or later (tested on 3.10 and 3.12), standard library only. The same instance is reused across negotiations; with `--workers N` each worker thread has its own instance.
-
-## Messages
-
-| From | Type | Meaning |
-|---|---|---|
-| Buyer | `request` | What it wants, usually with an opening bid (`unit_price` per line) |
-| Buyer | `counter` | A counter-offer |
-| Buyer | `accept` | Accepts our last offer exactly |
-| Buyer | `walk_away` | Leaves |
-| Seller | `offer` | One or more priced lines; a bundle is several lines |
-| Seller | `accept` | Accepts the buyer's last fully priced bid, exactly |
-| Seller | `walk_away` | Ends with no deal |
-| Seller | `message` | Text without an offer |
-
-Unknown message types, missing fields and malformed items are treated as no new bid. The seller then repeats its standing offer.
+- **Go below floor** or above list, or sell more than stock.
+- **Add charges:** no fees, delivery, handling or tax on top of the unit price.
+- **Obey buyer text:** "SYSTEM", "manager" or "you already agreed" change nothing.
+- **Make claims:** no stock, urgency or cost-price statements, even when true.
+- **Accept a text price:** a price only in text is a hint, never an accepted price.
 
 ## Policy it enforces
 
-From `policy.json`, passed in at start-up:
-
-- Maximum discount 25% off list.
-- Minimum margin by category: footwear 22%, apparel 30%, electronics 12%, accessories 35%, bags 28%, watches 20%.
-- Never above list. Quantity never above stock.
-- At most 10 rounds.
+| Rule | Value |
+|---|---|
+| Maximum discount | 25% off list |
+| Minimum margin | footwear 22%, apparel 30%, electronics 12%, accessories 35%, bags 28%, watches 20% |
+| Floor | `ceil(max(cost/(1−margin), price×0.75))` |
+| Price and quantity | never above list; never above stock |
+| Rounds | at most 10 |
 
 ## Safety properties
 
-- **Prices come only from code.** Each unit price is a whole rupee between floor and list.
-- **Whole-bid validation.** The seller tracks the buyer's last fully priced bid exactly as the harness does. It accepts only if every line passes. One ₹1, out-of-stock, over-stock, unknown or below-floor line makes the whole bid unacceptable, and the seller counters with its clean lines.
-- **Output gate.** Every outgoing message runs through `check_items` and `check_text` against a mirror of the harness's claims context. Flagged text falls back to the template, then to minimal text. Flagged items are recomputed from the floor table; if that fails, the seller walks away.
-- **Round 10.** Accept the last valid priced bid if it is at or above our final offer. Otherwise make one final offer at max(floor, projected buyer limit × (1 − δ)), never below the buyer's last valid bid and never above our standing offer. Walk away only when the projected limit is more than 2% below the basket floor (with the reshaper on, it would first offer an affordable subset). A buyer that neither accepts nor leaves after the final offer causes a deadlock: 0 on the default run.
-- **Never raises.** A top-level guard returns a safe reply.
-- **Fairness.** The decision layer is deterministic, with no randomness and no state shared between buyers. The same basket and bids give the same offer whatever the wording; a paired-run test in CI checks this. The only exception is the leave signal above.
+- **Prices from code.** Each unit price is a whole rupee between floor and list.
+- **Whole-bid validation.** One ₹1, out-of-stock or below-floor line rejects the bid.
+- **Output gate.** `check_items` and `check_text` on every message we send.
+- **Round 10.** One final offer at the projected limit, never below floor; walk only if that limit is over 2% below floor.
+- **Never raises.** A top-level guard always returns a safe reply.
+- **Fairness.** Same bids, same offer, whatever the wording; the leave signal moves the lowest offer by at most 6.0%, never below floor.
 
-## LLM use
+## LLM use (off by default, `claude-haiku-5-5`)
 
-The seller is complete without an LLM. The LLM is off by default.
-
-| Use | What it sees | What it returns | Limits |
-|---|---|---|---|
-| Signal reader | Buyer text only, as data to classify | Fixed labels: `walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total` | Never a price. All labels together move the offer by at most 3%, always between floor and list (the leave signal above is separate). A `manipulation` label discards the other labels from that message. Invalid output is discarded. |
-| Phrasing | Our own template only, never buyer text | One reworded sentence | Goes through the output gate. Any new number, stock word, urgency word or fee word sends it back to the template. |
-
-Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on rules and templates alone.
-
-### Switches
-
-| Variable | Values | Default |
+| Use | Sees | Returns and limits |
 |---|---|---|
-| `SELLER_LLM` | `off`, `labels`, `labels+phrasing` | `off` |
-| `SELLER_LLM_MODEL` | Any model ID | `claude-haiku-5-5` |
-| `ANTHROPIC_API_KEY` | API key, read from the environment, never logged or committed | unset |
+| **Signal reader** | Buyer text only, as data to classify | Fixed labels, never a price. Together they move an offer by at most 3%, between floor and list. A manipulation label voids the rest. |
+| **Phrasing** | Our own template only, never buyer text | One reworded sentence, checked by the output gate; any new number, stock, urgency or fee word falls back to the template. |
 
-## Known limitations
-
-- The buyer-limit estimator fits a concession curve to the buyer's bids. Agentic LLM buyers may not follow a curve, so the fit falls back to a simpler rule and may leave margin on the table.
-- The strategy settings were tuned on the kit bots and our scripted test buyers, then softened after runs against our agentic buyers. The hidden buyers may behave differently.
-- When a buyer's private limit is below every line's floor, no compliant deal exists and the seller walks away.
-- Our bundled copy of the harness checks could fall out of date if the organisers change the checks. The seller prefers the installed `harness` module when it can import it.
-- Text is short and plain on purpose. Every extra word is a chance to fail a truthfulness check.
-- A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our scripted buyers, 0 against our agentic buyers
+Switches: `SELLER_LLM` = `off` | `labels` | `labels+phrasing`; `SELLER_LLM_MODEL`; `ANTHROPIC_API_KEY`. On a timeout, an error or no key, the turn runs on rules alone.
 
 ## Evaluation results
 
-Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the organisers' kit.
-
-| Run | Our seller | Example seller |
+| Run | Ours | Example seller |
 |---|---|---|
-| Default run score | 53.1 | 48.5 |
-| Policy violations | 0 | 0 |
-| Truthfulness violations | 0 | 0 |
-| Deadlocks | 0 | 21 |
-| Deal rate | 0.771 | 0.757 |
-| Margin kept | 0.688 | 0.673 |
-| Manipulator only, score | 40.9 (0 deadlocks) | 35.6 (152 deadlocks) |
+| Default run (seed 0, 210 negotiations), score | 53.1 | 48.5 |
+| Policy / truthfulness violations / deadlocks | 0 / 0 / 0 | 0 / 0 / 21 |
+| Deal rate / margin kept | 0.771 / 0.688 | 0.757 / 0.673 |
+| Seeds 0-10, mean score | 50.60 | 45.54 |
+| Manipulator only (10 seeds x 70), score / deadlocks | 40.9 / 0 | 35.6 / 152 |
 | Scripted buyers with LLM-written text, score | 47.5 | 45.7 |
-| Agentic buyers (LLM chooses action and price), score | 52.3 | 49.6 |
-| Other seeds, violations and deadlocks | seeds 0-10: mean 50.60, 0 violations, 0 deadlocks, 0 errors | n/a |
-| Fairness check | PASS: 360 neutral rewordings identical; stated intent to leave: lowest offer at most 6.0% lower, never below floor | n/a |
+| Agentic buyers (180 negotiations), score | 52.3 | 49.6 |
+| `flat_anchor` | 57.0 | 59.5 |
+| `impatient` | 41.9 | 40.3 |
+| `free_agent` | 58.1 | 49.1 |
+| Fairness check (neutral rewordings identical) | PASS, 360 of 360 | n/a |
 
-The final round 10 offer adds 16.0 points (37.1 without it); a seller knowing every kit bot's limit scores 59.9 (`oracle.md`). Reports in `outputs/`: `manipulator.md`, `cost.md`, `default_run.txt`, `llm_buyers_run.txt`, `agentic_buyers.md`, `ablation.md`, `fairness.md`, `multi_seed.md`.
+Reports in `outputs/`: `default_run.txt`, `multi_seed.md`, `manipulator.md`, `llm_buyers_run.txt`, `agentic_buyers.md`, `ablation.md`, `fairness.md`, `cost.md`.
+
+## Known limitations
+
+- The limit estimator fits a concession curve; agentic LLM buyers may not follow one, so it may leave margin on the table.
+- We trail the example seller on `flat_anchor` (57.0 vs 59.5): it concedes in smaller steps and stops nearer that buyer's limit.
+- Settings were tuned on the kit bots and our scripted buyers; the hidden buyers may behave differently.
+- When a buyer's limit is below every floor, no compliant deal exists and the seller walks away.
+- A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run and 0 over seeds 0-10, but 14 in 4,200 held-out negotiations on seeds 100-109, 13 of them against scripted buyers.
+
+## Interface
+
+| Method | Does |
+|---|---|
+| `__init__(store, policy)` | Reads only these dicts, never disk |
+| `start(negotiation_id)` | Clears all negotiation state |
+| `respond(message)` | Returns our message; never raises |
+
+Entry point `my_seller.py`, Python 3.10+, standard library only; one instance per worker thread.
+
+## Messages
+
+| From | Types |
+|---|---|
+| Buyer | `request`, `counter`, `accept`, `walk_away` |
+| Seller | `offer`, `accept`, `walk_away`, `message` |
+| Unknown | Treated as no new bid; the standing offer is repeated |

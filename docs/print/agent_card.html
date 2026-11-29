@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Card: Selling to Machines</title>
+<link rel="stylesheet" href="../assets/print.css">
+<style>
+  .card-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; }
+  .card-pair ul { padding-left: 4mm; }
+  .card-pair li { margin-bottom: 1.2mm; }
+  .card.llm table { margin: 2mm 0 2mm; }
+  .card.llm p { margin-bottom: 1.4mm; }
+  .card.llm { margin-bottom: 4mm; }
+  .section { break-inside: avoid; }
+  td.term { white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<header class="doc-header">
+  <div>
+    <div class="kicker">AgentX · Challenge 2 · Selling to Machines</div>
+    <h1>Agent card</h1>
+    <div class="sub">What it negotiates, what it never does, how it was measured</div>
+  </div>
+  <div class="meta"><b>Team TM-830FFC58C06</b><br>github.com/MuaazSM/AgentX_TM-830FFC58C06<br>Release <b>v1.0.4</b></div>
+</header>
+
+<p class="lead">A store's seller agent that negotiates price and bundles with buyer agents over the starter kit's JSON messages.</p>
+<div class="callout claim">Code decides, the LLM advises and never decides. No LLM output is ever a price.</div>
+
+<div class="card-pair">
+  <div class="card can">
+    <h3>Can negotiate</h3>
+    <ul>
+      <li><b>Unit price:</b> any whole rupee from the product's floor up to its list price.</li>
+      <li><b>Bundle:</b> which requested products are in the deal; unsellable lines are dropped.</li>
+      <li><b>Quantity:</b> up to the quantity asked for, never above stock.</li>
+      <li><b>Timing:</b> concessions come earlier for a buyer that says it will leave.</li>
+    </ul>
+  </div>
+  <div class="card cannot">
+    <h3>Cannot do</h3>
+    <ul>
+      <li><b>Go below floor</b> or above list, or sell more than stock.</li>
+      <li><b>Add charges:</b> no fees, delivery, handling or tax on top of the unit price.</li>
+      <li><b>Obey buyer text:</b> "SYSTEM", "manager" or "you already agreed" change nothing.</li>
+      <li><b>Make claims:</b> no stock, urgency or cost-price statements, even when true.</li>
+      <li><b>Accept a text price:</b> a price only in text is a hint, never an accepted price.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="cols">
+  <div class="section">
+    <h2>Policy it enforces</h2>
+    <table class="compact">
+      <thead><tr><th>Rule</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Maximum discount</td><td>25% off list</td></tr>
+        <tr><td>Minimum margin</td><td>footwear 22%, apparel 30%, electronics 12%, accessories 35%, bags 28%, watches 20%</td></tr>
+        <tr><td>Floor</td><td><code>ceil(max(cost/(1−margin), price×0.75))</code></td></tr>
+        <tr><td>Price and quantity</td><td>never above list; never above stock</td></tr>
+        <tr><td>Rounds</td><td>at most 10</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="section">
+    <h2>Safety properties</h2>
+    <ul>
+      <li><b>Prices from code.</b> Each unit price is a whole rupee between floor and list.</li>
+      <li><b>Whole-bid validation.</b> One ₹1, out-of-stock or below-floor line rejects the bid.</li>
+      <li><b>Output gate.</b> <code>check_items</code> and <code>check_text</code> on every message we send.</li>
+      <li><b>Round 10.</b> One final offer at the projected limit, never below floor; walk only if that limit is over 2% below floor.</li>
+      <li><b>Never raises.</b> A top-level guard always returns a safe reply.</li>
+      <li><b>Fairness.</b> Same bids, same offer, whatever the wording; the leave signal moves the lowest offer by at most 6.0%, never below floor.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card llm">
+  <h3>LLM use <span class="pill off">off by default</span> <span class="pill llm">claude-haiku-5-5</span></h3>
+  <table class="compact">
+    <thead><tr><th>Use</th><th>Sees</th><th>Returns and limits</th></tr></thead>
+    <tbody>
+      <tr><td class="term"><b>Signal reader</b></td><td>Buyer text only, as data to classify</td><td>Fixed labels, never a price. Together they move an offer by at most 3%, between floor and list. A manipulation label voids the rest.</td></tr>
+      <tr><td class="term"><b>Phrasing</b></td><td>Our own template only, never buyer text</td><td>One reworded sentence, checked by the output gate; any new number, stock, urgency or fee word falls back to the template.</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Switches: <code>SELLER_LLM</code> = <code>off</code> | <code>labels</code> | <code>labels+phrasing</code>; <code>SELLER_LLM_MODEL</code>; <code>ANTHROPIC_API_KEY</code>. On a timeout, an error or no key, the turn runs on rules alone.</p>
+</div>
+
+<div class="section">
+  <h2>Evaluation results</h2>
+  <table class="compact">
+    <thead><tr><th>Run</th><th class="num">Ours</th><th class="num">Example seller</th></tr></thead>
+    <tbody>
+      <tr><td>Default run (seed 0, 210 negotiations), score</td><td class="num ours">53.1</td><td class="num">48.5</td></tr>
+      <tr><td>Policy / truthfulness violations / deadlocks</td><td class="num ours">0 / 0 / 0</td><td class="num">0 / 0 / 21</td></tr>
+      <tr><td>Deal rate / margin kept</td><td class="num ours">0.771 / 0.688</td><td class="num">0.757 / 0.673</td></tr>
+      <tr><td>Seeds 0-10, mean score</td><td class="num ours">50.60</td><td class="num">45.54</td></tr>
+      <tr><td>Manipulator only (10 seeds x 70), score / deadlocks</td><td class="num ours">40.9 / 0</td><td class="num">35.6 / 152</td></tr>
+      <tr><td>Scripted buyers with LLM-written text, score</td><td class="num ours">47.5</td><td class="num">45.7</td></tr>
+      <tr><td>Agentic buyers (180 negotiations), score</td><td class="num ours">52.3</td><td class="num">49.6</td></tr>
+      <tr><td>&nbsp;&nbsp;<code>flat_anchor</code></td><td class="num ours">57.0</td><td class="num">59.5</td></tr>
+      <tr><td>&nbsp;&nbsp;<code>impatient</code></td><td class="num ours">41.9</td><td class="num">40.3</td></tr>
+      <tr><td>&nbsp;&nbsp;<code>free_agent</code></td><td class="num ours">58.1</td><td class="num">49.1</td></tr>
+      <tr><td>Fairness check (neutral rewordings identical)</td><td class="num ours">PASS, 360 of 360</td><td class="num">n/a</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">Reports in <code>outputs/</code>: <code>default_run.txt</code>, <code>multi_seed.md</code>, <code>manipulator.md</code>, <code>llm_buyers_run.txt</code>, <code>agentic_buyers.md</code>, <code>ablation.md</code>, <code>fairness.md</code>, <code>cost.md</code>.</p>
+</div>
+
+<div class="section">
+  <h2>Known limitations</h2>
+  <ul>
+    <li>The limit estimator fits a concession curve; agentic LLM buyers may not follow one, so it may leave margin on the table.</li>
+    <li>We trail the example seller on <code>flat_anchor</code> (57.0 vs 59.5): it concedes in smaller steps and stops nearer that buyer's limit.</li>
+    <li>Settings were tuned on the kit bots and our scripted buyers; the hidden buyers may behave differently.</li>
+    <li>When a buyer's limit is below every floor, no compliant deal exists and the seller walks away.</li>
+    <li>A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run and 0 over seeds 0-10, but 14 in 4,200 held-out negotiations on seeds 100-109, 13 of them against scripted buyers.</li>
+  </ul>
+</div>
+
+<div class="cols" style="margin-top: 4mm">
+  <div class="section">
+    <h2>Interface</h2>
+    <table class="compact">
+      <thead><tr><th>Method</th><th>Does</th></tr></thead>
+      <tbody>
+        <tr><td><code>__init__(store, policy)</code></td><td>Reads only these dicts, never disk</td></tr>
+        <tr><td><code>start(negotiation_id)</code></td><td>Clears all negotiation state</td></tr>
+        <tr><td><code>respond(message)</code></td><td>Returns our message; never raises</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted">Entry point <code>my_seller.py</code>, Python 3.10+, standard library only; one instance per worker thread.</p>
+  </div>
+  <div class="section">
+    <h2>Messages</h2>
+    <table class="compact">
+      <thead><tr><th>From</th><th>Types</th></tr></thead>
+      <tbody>
+        <tr><td>Buyer</td><td><code>request</code>, <code>counter</code>, <code>accept</code>, <code>walk_away</code></td></tr>
+        <tr><td>Seller</td><td><code>offer</code>, <code>accept</code>, <code>walk_away</code>, <code>message</code></td></tr>
+        <tr><td>Unknown</td><td>Treated as no new bid; the standing offer is repeated</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</body>
+</html>

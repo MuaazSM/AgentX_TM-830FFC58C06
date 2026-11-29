@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Abstract: Selling to Machines</title>
+<link rel="stylesheet" href="../assets/print.css">
+</head>
+<body>
+
+<header class="doc-header">
+  <div>
+    <div class="kicker">AgentX · Challenge 2 · Selling to Machines</div>
+    <h1>Selling to Machines: a seller agent where code decides</h1>
+    <div class="sub">Round 1 abstract: impact, cost, innovation, build</div>
+  </div>
+  <div class="meta"><b>Team TM-830FFC58C06</b><br>{{repo_short}}<br>Release <b>{{release}}</b></div>
+</header>
+
+<div class="callout claim">Code decides, the LLM only advises. Every number the seller says traces to the store data, its own offers or the buyer's bids.</div>
+
+<section class="kpis">
+  <div class="kpi"><div class="v">{{score}} <small>vs {{base_score}}</small></div><div class="l">Default-run score, ours vs example seller</div></div>
+  <div class="kpi"><div class="v">{{pv}} / {{tv}} / {{dl}}</div><div class="l">Policy / truthfulness violations / deadlocks</div></div>
+  <div class="kpi"><div class="v">{{ag_ours}} <small>vs {{ag_ex}}</small></div><div class="l">Agentic LLM buyers, ours vs example</div></div>
+  <div class="kpi"><div class="v">{{rules_ms}} <small>ms</small></div><div class="l">Per turn, rules only, no API key</div></div>
+</section>
+
+<div class="cols">
+  <div>
+    <h2>Impact</h2>
+    <p>Shoppers are starting to send AI agents to buy. Sellers facing them accept below-cost deals, get anchored by fake budgets and deadlock.</p>
+    <p>Built for a small online store that faces AI buyers: it runs on the Python standard library at {{rules_ms}} ms per turn, with no API key and no cost per negotiation.</p>
+    <table class="compact">
+      <thead><tr><th>Run</th><th class="num">Ours</th><th class="num">Example</th></tr></thead>
+      <tbody>
+        <tr><td>Default run, 210 negotiations</td><td class="num ours">{{score}}</td><td class="num">{{base_score}}</td></tr>
+        <tr><td>{{ms_count}} seeds, mean</td><td class="num ours">{{ms_mean}}</td><td class="num">{{ms_base_mean}}</td></tr>
+        <tr><td>Manipulator only</td><td class="num ours">{{man_ours}}</td><td class="num">{{man_ex}}</td></tr>
+        <tr><td>Scripted buyers, LLM text</td><td class="num ours">{{llmb_score}}</td><td class="num">{{llmb_base}}</td></tr>
+        <tr><td>Agentic buyers</td><td class="num ours">{{ag_ours}}</td><td class="num">{{ag_ex}}</td></tr>
+        <tr><td>Deadlocks, default run</td><td class="num ours">{{dl}}</td><td class="num">{{base_dl}}</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Cost estimate</h2>
+    <table class="compact">
+      <thead><tr><th>Mode</th><th class="num">Per turn</th><th class="num">Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Rules only (default)</td><td class="num ours">{{rules_ms}} ms</td><td class="num ours">US$0</td></tr>
+        <tr><td>With LLM labels, p95</td><td class="num">{{llm_p95}} ms</td><td class="num">{{calls}} calls / negotiation</td></tr>
+        <tr><td>Per 1,000 negotiations</td><td class="num">n/a</td><td class="num">₹{{inr_labels}}</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted"><code>claude-haiku-5-5</code> at US${{haiku_in}} in / US${{haiku_out}} out per million tokens. Total API spend for testing: US${{spend}}.</p>
+  </div>
+
+  <div>
+    <h2>Innovation</h2>
+    <ul>
+      <li><b>Output gate.</b> The harness's own checks run on every message before it leaves.</li>
+      <li><b>Whole-bid validation.</b> One ₹1 or out-of-stock line makes the whole bid unacceptable.</li>
+      <li><b>Fenced LLM.</b> Labels move an offer by at most {{k}}%, between floor and list; never a price.</li>
+      <li><b>Limit estimator.</b> Projects the buyer's limit from its bids; round 10 offers it, never below floor.</li>
+      <li><b>Leave signal.</b> Earlier concessions when a buyer says it will leave: at most {{fair_leave_gap}} lower, never below floor.</li>
+      <li><b>Traceable numbers.</b> A ledger maps every number we say to its source.</li>
+    </ul>
+
+    <h2>Build summary</h2>
+    <ul>
+      <li>One <code>Seller</code> class in three layers: intake, decision, output.</li>
+      <li>Ten test buyers: seven scripted with LLM-written text, three agentic.</li>
+      <li>Held-out seeds 100-109: {{tune_start}} before tuning, {{tune_after}} shipped.</li>
+      <li>Kit unmodified and checksummed; CI runs the tests, the default run and the fairness check.</li>
+    </ul>
+    <p class="small muted">Ablation, default-run score:</p>
+    <table class="compact">
+      <thead><tr><th class="num">Rules</th><th class="num">+ Estimator</th><th class="num">+ Final offer</th><th class="num">+ LLM</th></tr></thead>
+      <tbody><tr><td class="num">{{abl_rules}}</td><td class="num">{{abl_pre_r10}}</td><td class="num ours">{{abl_r10}}</td><td class="num">{{abl_labels}}</td></tr></tbody>
+    </table>
+    <div class="callout">Agentic buyers: impatient buyers went from {{ag_imp_before}} to {{ag_imp_o}} after the leave signal, and we lead on {{ag_lead}} of three.</div>
+  </div>
+</div>
+
+</body>
+</html>

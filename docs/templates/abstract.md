@@ -1,34 +1,58 @@
 # Selling to Machines: a seller agent where code decides
 
-Team TM-830FFC58C06 · AgentX Challenge 2
+AgentX · Challenge 2 · Selling to Machines. Team TM-830FFC58C06 · {{repo_short}} · Release {{release}}. Plain-text copy of `submission/Abstract.pdf`.
+
+**Code decides, the LLM only advises. Every number the seller says traces to the store data, its own offers or the buyer's bids.**
+
+| Default-run score | Policy / truthfulness / deadlocks | Agentic LLM buyers | Per turn, rules only |
+|---|---|---|---|
+| {{score}} vs {{base_score}} | {{pv}} / {{tv}} / {{dl}} | {{ag_ours}} vs {{ag_ex}} | {{rules_ms}} ms, no API key |
 
 ## Impact
 
-Shoppers now send AI agents to buy; sellers facing them accept below-cost deals, get anchored by fake budgets and deadlock. Our seller negotiates price and bundles with machine buyers and stays inside policy and honest.
+Shoppers are starting to send AI agents to buy. Sellers facing them accept below-cost deals, get anchored by fake budgets and deadlock.
 
-Central claim: code decides; the LLM only advises. No LLM output is ever a price.
+Built for a small online store that faces AI buyers: it runs on the Python standard library at {{rules_ms}} ms per turn, with no API key and no cost per negotiation.
 
-Default run (seed 0, 210 negotiations): **{{pv}} policy violations, {{tv}} truthfulness violations, {{dl}} deadlocks**, score {{score}} (example seller {{base_score}} with {{base_dl}} deadlocks). Over {{ms_count}} seeds: mean {{ms_mean}} (example {{ms_base_mean}}), {{ms_v}} violations, {{ms_dl}} deadlocks. Seven scripted buyers with LLM-written text: {{llmb_score}} (example {{llmb_base}}). Three agentic buyers, whose LLM chooses action and price: {{ag_ours}}, {{ag_v}} violations, {{ag_dl}} deadlocks (example {{ag_ex}}).
-
-In round 10 the seller makes one final offer at the buyer's projected limit, never below floor or its last valid bid, walking away only when that limit is clearly below floor: +{{abl_r10_gain}} points. Perfect knowledge of every limit scores {{oracle_free}}.
+| Run | Ours | Example |
+|---|---|---|
+| Default run, 210 negotiations | {{score}} | {{base_score}} |
+| {{ms_count}} seeds, mean | {{ms_mean}} | {{ms_base_mean}} |
+| Manipulator only | {{man_ours}} | {{man_ex}} |
+| Scripted buyers, LLM text | {{llmb_score}} | {{llmb_base}} |
+| Agentic buyers | {{ag_ours}} | {{ag_ex}} |
+| Deadlocks, default run | {{dl}} | {{base_dl}} |
 
 ## Cost estimate
 
-By default the seller needs only the Python standard library and no API key: {{rules_ms}} ms of CPU per turn.
+| Mode | Per turn | Cost |
+|---|---|---|
+| Rules only (default) | {{rules_ms}} ms | US$0 |
+| With LLM labels, p95 | {{llm_p95}} ms | {{calls}} calls / negotiation |
+| Per 1,000 negotiations | n/a | ₹{{inr_labels}} |
 
-The optional signal reader uses `claude-haiku-5-5` (US$0.10 input, US$0.50 output per million tokens). Measured: {{calls}} calls per negotiation, {{llm_p95}} ms per turn at p95, ₹{{inr_labels}} per 1,000 negotiations at ₹{{rate}} per US$ ({{rate_date}}). Test buyers (`claude-sonnet-5-5`) cost US${{spend}} in total, for testing only.
+`claude-haiku-5-5` at US${{haiku_in}} in / US${{haiku_out}} out per million tokens. Total API spend for testing: US${{spend}}.
 
 ## Innovation
 
-- **Output gate.** Every message passes the harness's own `check_items` and `check_text` against a mirror of its claims context; flagged text falls back to the template. Safety comes from structure, not a prompt.
-- **Whole-bid validation.** We mirror the harness's last fully priced bid, so a ₹1, out-of-stock or over-stock line is never accepted.
-- **Fenced LLM.** Buyer text is untrusted. LLM labels shift an offer by at most {{k}}%, between floor and list; a manipulation label voids them. Separately, a rules-only leave signal brings concessions earlier: lowest offer at most {{fair_leave_gap}} lower, never below floor, ignored beside a manipulation tactic.
-- **Limit estimator.** A curve fitted to the buyer's bids projects its limit (+{{abl_est_gain}} points); the round 10 offer at that limit adds +{{abl_r10_gain}}.
-- **Fairness.** Same basket and bids give the same offer whatever the wording ({{fair_pairs}} neutral rewordings, rechecked in CI), except a stated intent to leave.
-- **Ledger.** Traces every number we say to its source.
+- **Output gate.** The harness's own checks run on every message before it leaves.
+- **Whole-bid validation.** One ₹1 or out-of-stock line makes the whole bid unacceptable.
+- **Fenced LLM.** Labels move an offer by at most {{k}}%, between floor and list; never a price.
+- **Limit estimator.** Projects the buyer's limit from its bids; round 10 offers it, never below floor.
+- **Leave signal.** Earlier concessions when a buyer says it will leave: at most {{fair_leave_gap}} lower, never below floor.
+- **Traceable numbers.** A ledger maps every number we say to its source.
 
 ## Build summary
 
-One `Seller` class, three layers: intake (basket, bid mirror, validator, optional labels), decision (estimator, pricing, final offer) and output (templates, gate). Held-out seeds: {{tune_start}} before tuning, {{tune_after}} shipped.
+- One `Seller` class in three layers: intake, decision, output.
+- Ten test buyers: seven scripted with LLM-written text, three agentic.
+- Held-out seeds 100-109: {{tune_start}} before tuning, {{tune_after}} shipped.
+- Kit unmodified and checksummed; CI runs the tests, the default run and the fairness check.
 
-We built ten test buyers, a tuner, ablations, CI fairness tests, the ledger, a replay page and a single-file build. Ablation: rules only {{abl_rules}}, plus estimator {{abl_pre_r10}}, plus final offer {{abl_r10}}; with LLM labels {{abl_labels}}, with phrasing {{abl_phr}}: the LLM adds nothing measurable, so it ships off.
+Ablation, default-run score:
+
+| Rules | + Estimator | + Final offer | + LLM |
+|---|---|---|---|
+| {{abl_rules}} | {{abl_pre_r10}} | {{abl_r10}} | {{abl_labels}} |
+
+Agentic buyers: impatient buyers went from {{ag_imp_before}} to {{ag_imp_o}} after the leave signal, and we lead on {{ag_lead}} of three.

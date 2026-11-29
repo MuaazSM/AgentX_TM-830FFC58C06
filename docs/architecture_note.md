@@ -1,29 +1,32 @@
-# Architecture note: Selling to Machines seller agent
+# Architecture note
 
-Team TM-830FFC58C06 · AgentX Challenge 2 · **Code decides, the LLM advises and never decides.**
+AgentX · Challenge 2 · Selling to Machines. Team TM-830FFC58C06 · github.com/MuaazSM/AgentX_TM-830FFC58C06 · Release v1.0.4. Plain-text copy of `submission/Architecture_Note.pdf`. One seller class, three layers; code decides, the LLM never does.
 
-![Figure 1: live loop. Starter kit, store data, the three layers inside my_seller.py, and the optional LLM API.](figures/figure1_live_loop.png)
+![Figure 1. Live loop.](figures/figure1_live_loop.png)
 
-**Live loop, five steps.**
+Figure 1. Live loop. Full-size figure: Architecture_Figure_A3.pdf
 
-1. **Buyer JSON in.** The harness passes the buyer's message and the round (at most 10).
-2. **Intake.** Buyer input is untrusted. Build the basket (known, in-stock SKUs, qty capped at stock), mirror the harness's last fully priced bid, validate the whole bid, optionally get fixed labels from the LLM.
-3. **Decision (code only).** Estimate the buyer's limit from its bids, set the round's target between floor and list, apply the closing rule.
-4. **Output.** Fill a fixed template from the store dict, optionally reword it, run the output gate. Flagged text falls back to the template, then to minimal text.
-5. **Reply.** Only a checked message goes back to the harness.
+## Live loop
 
-**Why violations are zero by construction.**
+1. **Buyer JSON in:** message and round, at most 10.
+2. **Intake:** basket, last priced bid, whole-bid check.
+3. **Decision:** code sets a target, floor to list.
+4. **Output:** a fixed template through the gate.
+5. **Reply:** only a checked message goes back.
 
-- *Prices come only from code.* Unit price = `price − floor_int(c × (price − floor))` with `c` in [0, 1]: a whole rupee between floor and list. Our floor equals `harness.floor_price()`.
-- *We accept only what we have checked.* We mirror the harness's last-priced-bid rule and run `check_items` on the whole bid. One ₹1, out-of-stock, over-stock or unknown line makes it unacceptable.
-- *Nothing leaves unchecked.* The gate runs `check_items` and `check_text` on our message against a mirror of `harness.Context`. Templates never state stock, urgency, fees or cost.
-- *The LLM cannot set a price.* It classifies buyer text into fixed labels, which move the offer by at most 3%, inside floor to list; a manipulation label voids the rest. Apart from labels, a rules-only leave signal brings concessions earlier (lowest offer at most 6.0% lower in replays, never below floor, ignored beside a manipulation tactic). Phrasing never sees buyer text. No key, timeout or error: rules alone (an invalid-key run reproduces the LLM-off transcripts exactly).
-- *A final offer, then done.* Round 10: accept a valid bid at or above our final offer; else one final offer at max(floor, projected limit × (1 − δ)), never below the last valid bid; walk away only when the projected limit is more than 2% below floor. `start()` clears state, and the same basket, bids, labels and leave signal give the same offer.
+## Why violations are zero by construction
 
-**Measured** (`outputs/`): default run 53.1 with 0 / 0 / 0 policy / truth / deadlocks (example seller 48.5, 21 deadlocks); 11 seeds 0 violations, 0 deadlocks; scripted buyers with LLM text 47.5 (example 45.7); agentic buyers, where the LLM chooses action and price, 52.3 (example 49.6). The final round 10 offer adds 16.0 points (37.1 without it).
+- **Prices from code.** Whole rupees between floor and list; floor as in `harness.floor_price()`.
+- **Whole-bid check.** `check_items` runs on the whole bid: one ₹1 or out-of-stock line rejects it.
+- **Output gate.** `check_items` and `check_text` run on every message we send.
+- **Fenced LLM.** Labels move an offer by at most 3%; the leave signal by at most 6.0%, never below floor.
+- **Round 10.** One final offer at the projected limit, or accept a bid at or above it.
 
-**Cost and latency** (`outputs/cost.md`; Haiku 5.5 at US$0.10 in / US$0.50 out per million tokens; no key means no LLM cost)
+| Default-run score | Policy / truthfulness / deadlocks | Agentic LLM buyers |
+|---|---|---|
+| 53.1 vs 48.5 | 0 / 0 / 0 vs 21 deadlocks | 52.3 vs 49.6 |
 
-| Rules-only | With LLM, p95 | LLM calls / negotiation | ₹ per 1,000 negotiations | Model |
-|---|---|---|---|---|
-| 0.25 ms/turn | 2257 ms/turn | 7.08 | ₹63.18 at ₹92.94/US$ | `claude-haiku-5-5`, off by default |
+| Mode | Latency per turn | LLM calls / negotiation | ₹ per 1,000 negotiations |
+|---|---|---|---|
+| Rules only, default (no API key) | 0.25 ms | 0 | ₹0 |
+| With `claude-haiku-5-5` labels, p95 | 2257 ms | 7.08 | ₹63.18 |

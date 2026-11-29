@@ -1,22 +1,43 @@
 #!/bin/sh
-# Build the submission PDFs from the rendered Markdown (pandoc to HTML, then headless Chrome to PDF).
+# Build the submission PDFs from the rendered print HTML (docs/print/*.html, styled by docs/assets/print.css)
+# with headless Chrome: A4 from the CSS @page rule, backgrounds on, the stylesheet's own margins and footer.
+# Also builds the full-size A3 figure from docs/figures/figure1_live_loop.png.
 #   sh tools/make_pdfs.sh submission
+# Fails if a page count is off or the abstract's rendered text is over 480 words (pdftotext | wc -w).
 set -e
 cd "$(dirname "$0")/.."
 OUT="${1:-submission}"
 mkdir -p "$OUT" outputs/scratch/pdf
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
-build() {  # src title out [class]
-  html="outputs/scratch/pdf/$(basename "$3" .pdf).html"
-  pandoc "$1" -f gfm-tex_math_dollars -t html5 -s --metadata title="$2" --css "$PWD/tools/pdf.css" \
-    --resource-path="$(dirname "$1")" -o "$html"
-  # absolute image paths so Chrome finds the figure; drop pandoc's visible title block
-  sed -i '' -e "s#src=\"figures/#src=\"file://$PWD/docs/figures/#g" -e '/<header id="title-block-header">/,/<\/header>/d' "$html"
-  [ -n "$4" ] && sed -i '' "s#<body>#<body class=\"$4\">#" "$html"
+pdf() {  # html out
   "$CHROME" --headless=new --disable-gpu --no-pdf-header-footer --allow-file-access-from-files \
-    --print-to-pdf="$PWD/$3" "file://$PWD/$html" >/dev/null 2>&1
-  echo "wrote $3"
+    --print-to-pdf="$PWD/$2" "file://$PWD/$1" >/dev/null 2>&1
+  echo "wrote $2"
 }
-build docs/abstract.md "Abstract" "$OUT/Abstract.pdf"
-build docs/architecture_note.md "Architecture Note" "$OUT/Architecture_Note.pdf" compact
-build agent_card.md "Agent Card" "$OUT/Agent_Card.pdf"
+pages() { pdfinfo "$1" | awk '/^Pages:/ {print $2}'; }
+
+pdf docs/print/abstract.html "$OUT/Abstract.pdf"
+pdf docs/print/architecture_note.html "$OUT/Architecture_Note.pdf"
+pdf docs/print/agent_card.html "$OUT/Agent_Card.pdf"
+
+fig=outputs/scratch/pdf/figure_a3.html
+cat > "$fig" <<EOF
+<!doctype html><html><head><meta charset="utf-8"><title>Figure 1. Live loop</title>
+<style>@page{size:A3 landscape;margin:8mm}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0}
+img{display:block;width:100%;height:auto;max-height:281mm;object-fit:contain}</style></head>
+<body><img src="file://$PWD/docs/figures/figure1_live_loop.png" alt="Figure 1. Live loop"></body></html>
+EOF
+pdf "$fig" "$OUT/Architecture_Figure_A3.pdf"
+
+fail=0
+check() {  # file min max
+  n=$(pages "$1")
+  if [ "$n" -lt "$2" ] || [ "$n" -gt "$3" ]; then echo "FAIL $1: $n pages (want $2-$3)"; fail=1; else echo "ok   $1: $n page(s)"; fi
+}
+check "$OUT/Abstract.pdf" 1 1
+check "$OUT/Architecture_Note.pdf" 1 1
+check "$OUT/Agent_Card.pdf" 2 3
+check "$OUT/Architecture_Figure_A3.pdf" 1 1
+w=$(pdftotext "$OUT/Abstract.pdf" - | wc -w | tr -d ' ')
+if [ "$w" -gt 480 ]; then echo "FAIL Abstract.pdf: $w words (limit 480)"; fail=1; else echo "ok   Abstract.pdf: $w words (limit 480)"; fi
+exit $fail

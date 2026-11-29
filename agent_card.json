@@ -1,5 +1,6 @@
 {
   "name": "Selling to Machines seller agent",
+  "release": "v1.0.4",
   "team_id": "TM-830FFC58C06",
   "competition": "Techfest IIT Bombay 2026-27, AgentX Challenge 2: Selling to Machines",
   "description": "A store's seller agent that negotiates price and bundles with buyer agents over the starter kit's JSON message format. Code decides, the LLM advises and never decides.",
@@ -95,7 +96,7 @@
     "When a buyer's limit is below every line's floor, no compliant deal exists and the seller walks away",
     "The bundled copy of the harness checks could fall out of date; the installed harness module is preferred",
     "Message text is short and plain on purpose",
-    "A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our scripted buyers, 0 against our agentic buyers"
+    "A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our scripted buyers and 0 against our agentic buyers, but 14 in 4,200 held-out negotiations on seeds 100-109, 13 of them against scripted buyers"
   ],
   "evaluation": {
     "default_run": {
