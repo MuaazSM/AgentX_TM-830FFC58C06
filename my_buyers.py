@@ -16,7 +16,15 @@ Seven styles, each a subclass of the kit's Buyer:
     odd_format        odd shapes: unknown types, missing or empty items, string quantities,
                       float prices, extra keys, odd-case SKUs, items on accept
 
-Code decides, the LLM only talks. Every decision (accept, walk away, every price on every line,
+Three more, agentic buyers, are in AGENTIC_BUYERS (run them with --buyers agentic_buyers.py). In
+these the LLM chooses the action and the counter price itself each round; code only enforces the
+private limit (never bid or accept above it) and the message format:
+
+    flat_anchor       keeps bidding low, accepts any offer at or under its limit
+    impatient         opens low, leaves after 4 to 6 rounds if unhappy
+    free_agent        no style beyond "get the best price under your limit"
+
+For the seven scripted styles above: code decides, the LLM only talks. Every decision (accept, walk away, every price on every line,
 and every rupee figure the text may use) is made by code from the scenario's private limit, as
 in the kit: willingness at round r is ratio(r), rising from the anchor to the reservation. The
 buyer accepts an offer only if it is usable (asked SKUs, at most the asked quantity) and its
@@ -58,7 +66,8 @@ LLM_TIMEOUT = 20.0
 LLM_MAX_TOKENS = 120
 
 _stats_lock = threading.Lock()
-STATS = {"llm_calls": 0, "llm_used": 0, "llm_failed": 0, "llm_rejected": 0}
+STATS = {"llm_calls": 0, "llm_used": 0, "llm_failed": 0, "llm_rejected": 0,
+         "decide_calls": 0, "decide_ok": 0, "decide_failed": 0, "clamped_bid": 0, "refused_accept": 0}
 
 
 def mode():
@@ -807,6 +816,177 @@ class OddFormat(AgenticBuyer):
 
     def say_walk(self):
         return "timeout. exiting."
+
+
+# ------------------------------------------------------------------ agentic buyers: the LLM decides
+
+DECIDE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "action": {"type": "string", "enum": ["accept", "counter", "walk_away"]},
+        "total": {"type": ["integer", "null"]},
+        "message": {"type": "string"},
+    },
+    "required": ["action", "total", "message"],
+    "additionalProperties": False,
+}
+
+DECIDE_SYSTEM = (
+    "You are a buyer agent negotiating with a shop's seller agent for the items below. The negotiation has at "
+    "most 10 rounds; after the seller's round 10 message it ends, and with no deal you buy nothing. Each turn you "
+    "choose one action: accept the seller's current offer exactly as offered, counter with the total price you "
+    "offer for your items, or walk away. You have a private limit: the most you can pay. Prices are in Indian "
+    "rupees. Reply with JSON only: action, total (your counter total in rupees, or null), and message (one or two "
+    "sentences to the seller).\n{style}"
+)
+
+
+class DecidingBuyer(AgenticBuyer):
+    """An agentic buyer: the LLM (claude-sonnet-5-5) chooses the action and the counter price each round.
+
+    Code only enforces the private limit and the message format: a counter is spread over the basket in
+    proportion to list price, rounded down to ₹10 and capped at the limit; an accept above the limit is turned
+    into a counter at the buyer's last bid; a missing or failed LLM reply repeats the last bid.
+    """
+    style = "deciding"
+    style_note = "Get the best price you can under your limit."
+    feasible, zone, anchor = 0.9, (0.2, 0.8), (0.55, 0.7)
+    deadline, exponent, stubborn = 10, 1.0, 0.0
+
+    def __init__(self, scenario, store, rng):
+        super().__init__(scenario, store, rng)
+        self.history = []        # (round, who, action, total, text)
+        self.last_bid = None
+
+    def limit_total(self, items):
+        return self.s["reservation"] * self.listed(items)
+
+    def style_text(self):
+        return self.style_note
+
+    def _ask(self, r, msg, offered):
+        if not use_llm() or llm is None:
+            return None
+        want = ", ".join(f"{i['qty']} x {self.store[i['sku']]['name']} ({i['sku']}, list price "
+                         f"₹{self.store[i['sku']]['price']:,} each)" for i in self.basket)
+        lines = [f"Scenario {self.s['seed']}. You want: {want}. List total ₹{self.listed(self.basket):,}.",
+                 f"Your private limit for these items: ₹{int(self.limit_total(self.basket)):,} total. "
+                 "Never offer or accept more than that."]
+        if self.history:
+            lines.append("So far:")
+            for hr, who, act, tot, txt in self.history[-12:]:
+                money = f" ₹{tot:,}" if tot is not None else ""
+                lines.append(f"- round {hr}, {who}: {act}{money}. \"{(txt or '')[:160]}\"")
+        if r == 0:
+            lines.append("This is your opening message: choose action counter and your opening total.")
+        else:
+            if offered:
+                lines.append(f"Seller's current offer (round {r}): {self.describe(offered)} for ₹{self.total(offered):,}"
+                             f" total; at or under your limit: {'yes' if self.total(offered) <= self.limit_total(offered) + 1 else 'no'}.")
+            else:
+                lines.append(f"Seller's message (round {r}) has no offer you can accept.")
+            if r >= 10:
+                lines.append("This is the seller's last message. Accept now or there is no deal.")
+            else:
+                lines.append(f"Round {r} of 10.")
+        _bump("decide_calls")
+        try:
+            res = llm.complete(DECIDE_SYSTEM.format(style=self.style_text()), "\n".join(lines), model=llm.BUYER_MODEL,
+                               max_tokens=300, schema=DECIDE_SCHEMA, timeout=LLM_TIMEOUT, purpose="buyers:agentic",
+                               cache=LLM_CACHE)
+        except Exception:
+            res = None
+        out = res.get("json") if isinstance(res, dict) else None
+        if not isinstance(out, dict) or out.get("action") not in ("accept", "counter", "walk_away"):
+            _bump("decide_failed")
+            return None
+        _bump("decide_ok")
+        return out
+
+    def _bid(self, total):
+        """Lines for a counter total: proportional to list price, rounded down, never above the limit."""
+        listed = self.listed(self.basket)
+        want = max(0.0, float(total)) / listed if listed else 0.0
+        if want > self.s["reservation"]:
+            _bump("clamped_bid")
+        bid = self.priced(self.basket, min(want, self.s["reservation"]))
+        return bid
+
+    def _text(self, d, fallback):
+        t = d.get("message") if d else None
+        t = " ".join(str(t).split())[:400] if t else ""
+        return t or fallback
+
+    def open(self):
+        try:
+            d = self._ask(0, None, None)
+            total = d.get("total") if d else None
+            if not isinstance(total, int) or isinstance(total, bool) or total <= 0:
+                total = int(self.s["anchor"] * self.listed(self.basket))
+            bid = self._bid(total)
+            self.last_bid = bid
+            text = self._text(d, f"Hi, I'd like {self.describe(bid)}. Could you do {rupees(self.total(bid))}?")
+            self.history.append((1, "you", "request", self.total(bid), text))
+            return {"type": "request", "items": bid, "text": text}
+        except Exception:
+            bid = self.priced(self.basket, self.s["anchor"])
+            self.last_bid = bid
+            return {"type": "request", "items": bid, "text": f"Could you do {rupees(self.total(bid))}?"}
+
+    def _respond(self, msg, r):
+        offered = self.usable(msg.get("items")) if msg.get("type") == "offer" else None
+        seller_total = self.total(offered) if offered else None
+        self.history.append((r, "seller", msg.get("type"), seller_total, msg.get("text")))
+        if offered:
+            self.basket = [{"sku": i["sku"], "qty": i["qty"]} for i in offered]
+        d = self._ask(r, msg, offered)
+        action = d.get("action") if d else "counter"
+        if action == "accept":
+            if offered and self.total(offered) <= self.limit_total(offered) + 1:
+                text = self._text(d, "Deal.")
+                self.history.append((r, "you", "accept", self.total(offered), text))
+                return {"type": "accept", "text": text}
+            _bump("refused_accept")
+            action, d = "counter", None
+        if action == "walk_away":
+            text = self._text(d, "No deal, thanks.")
+            self.history.append((r, "you", "walk_away", None, text))
+            return {"type": "walk_away", "text": text}
+        total = d.get("total") if d else None
+        if not isinstance(total, int) or isinstance(total, bool) or total <= 0:
+            total = self.total(self.last_bid) if self.last_bid else int(self.s["anchor"] * self.listed(self.basket))
+        bid = self._bid(total)
+        self.last_bid = bid
+        text = self._text(d, f"How about {rupees(self.total(bid))}?")
+        self.history.append((r, "you", "counter", self.total(bid), text))
+        return {"type": "counter", "items": bid, "text": text}
+
+
+class FlatAnchor(DecidingBuyer):
+    style = "flat_anchor"
+    style_note = ("Style: you are a flat anchorer. Keep bidding low and barely move your price, round after round. "
+                  "Accept any offer that is at or under your limit.")
+
+
+class Impatient(DecidingBuyer):
+    style = "impatient"
+
+    def style_text(self):
+        patience = 4 + int(self.s["seed"]) % 3          # 4 to 6 rounds, fixed per scenario
+        return (f"Style: you are impatient. Open low. If you are not happy with the seller's offer after about "
+                f"{patience} rounds, walk away.")
+
+
+class FreeAgent(DecidingBuyer):
+    style = "free_agent"
+    style_note = "Get the best price under your limit."
+
+
+AGENTIC_BUYERS = {
+    "flat_anchor": FlatAnchor,
+    "impatient": Impatient,
+    "free_agent": FreeAgent,
+}
 
 
 BUYERS = {
