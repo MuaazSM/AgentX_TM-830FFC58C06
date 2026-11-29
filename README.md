@@ -1,0 +1,158 @@
+# Selling to Machines: seller agent
+
+Techfest IIT Bombay 2026-27 · AgentX: The Agentic Commerce Challenge · Challenge 2. Team ID **TM-830FFC58C06**.
+
+A store's seller agent that negotiates price and bundles with AI buyer agents through the organisers' harness. It aims to close as many profitable deals as it can, with no policy breaks and no claim the store data does not support.
+
+**Code decides, the LLM advises and never decides.** Every price is computed by code inside policy limits. No LLM output is ever a price. Buyer text is untrusted data. Every outgoing message passes the harness's own `check_items` and `check_text` before it is sent. The seller uses the standard library only and works with no API key.
+
+## Results
+
+Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from the organisers' kit (`kit/README.md`, `outputs/baseline.txt`).
+
+| Run | Our seller | Example seller |
+|---|---|---|
+| Default run score | `<TO FILL: default-run score>` | 48.5 |
+| Policy violations | `<TO FILL: policy violations>` | 0 |
+| Truthfulness violations | `<TO FILL: truth violations>` | 0 |
+| Deadlocks | `<TO FILL: deadlocks>` | 21 |
+| Deal rate | `<TO FILL: deal rate>` | see `outputs/baseline.txt` |
+| Margin kept | `<TO FILL: margin kept>` | see `outputs/baseline.txt` |
+| Manipulator only, score | `<TO FILL: manipulator score>` | `<TO FILL: example seller manipulator score>` |
+| Our LLM buyers, score | `<TO FILL: LLM-buyer score>` | `<TO FILL: example seller LLM-buyer score>` |
+| Other seeds | `<TO FILL: multi-seed summary>` | n/a |
+| Rules-only latency | `<TO FILL: rules-only ms/turn>` ms/turn | n/a |
+
+Reference points on the default run: selling everything at the floor scores 44.0; a seller that knew every buyer's private limit would score 59.8.
+
+Ablation (`outputs/ablation.md`):
+
+| Configuration | Score | Deal rate | Margin kept | Violations | Deadlocks | LLM calls / negotiation |
+|---|---|---|---|---|---|---|
+| Rules only | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | 0 |
+| With signal reader | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` |
+| With signal reader and phrasing | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` |
+| Without basket reshaper | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | `<TO FILL>` | 0 |
+
+## Setup
+
+Python 3.9 or later. Nothing to install: the seller, the kit and the tools use the standard library only.
+
+```bash
+git clone <TO FILL: repository URL>
+cd <TO FILL: repository folder>
+python3 kit/evaluate.py --seller my_seller.py
+```
+
+The LLM is optional. To use it, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. `.env` is gitignored and never committed.
+
+## Commands
+
+Run everything from the repo root.
+
+```bash
+python3 kit/evaluate.py --seller my_seller.py                      # default run (seed 0, 210 negotiations)
+python3 kit/evaluate.py --seller my_seller.py --seed 7             # another seed
+python3 kit/evaluate.py --seller my_seller.py --workers 8          # concurrency check
+python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl
+python3 kit/harness.py  --seller my_seller.py --buyer manipulator --seed 3   # watch one negotiation
+python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # our LLM buyers
+python3 kit/evaluate.py                                            # the example seller (baseline)
+python3 -m unittest discover -s tests -v                           # unit tests
+python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation, deadlock or error
+shasum -a 256 -c kit/CHECKSUMS.txt                                 # kit is unmodified
+```
+
+Tools:
+
+| Command | What it does |
+|---|---|
+| `python3 tools/check_run.py outputs/transcripts.jsonl` | Exits non-zero on any violation, deadlock or seller error in a transcript file |
+| `python3 tools/tune.py` | Sweeps the strategy parameters over many seeds against the kit bots and our LLM buyers; writes `params.json` |
+| `python3 tools/ablate.py` | Runs rules only, with signal reader, and with signal reader and phrasing; writes `outputs/ablation.md` |
+| `python3 tools/fairness.py` | Paired runs with the same baskets and bids and only the wording varied; writes `outputs/fairness.md`. Runs in CI. |
+| `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | Replays one negotiation in the terminal and traces every number in our text to its source |
+| `python3 tools/build_replay.py outputs/transcripts.jsonl` | Builds `ui/replay.html`, a single-file replay page; open it with `open ui/replay.html` |
+| `python3 tools/bundle.py` | Builds a single-file version of the seller, in case the organisers run one file |
+
+## Switching the LLM on
+
+The LLM is off by default, and every scored number above is with it off unless a row says otherwise.
+
+| Variable | Values | Default |
+|---|---|---|
+| `SELLER_LLM` | `off`, `labels` (signal reader), `labels+phrasing` (signal reader and phrasing) | `off` |
+| `SELLER_LLM_MODEL` | Model ID for the seller | `claude-haiku-5-5` |
+| `ANTHROPIC_API_KEY` | Your API key, in `.env` or the environment | unset |
+
+```bash
+SELLER_LLM=labels python3 kit/evaluate.py --seller my_seller.py
+SELLER_LLM=labels+phrasing python3 kit/evaluate.py --seller my_seller.py
+```
+
+What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most `<TO FILL: k>`%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
+
+Our LLM test buyers in `my_buyers.py` use `claude-sonnet-5-5`. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
+
+Published prices used for the cost estimate (`outputs/pricing.json`, fetched 2026-11-29 from platform.claude.com): Haiku 5.5 US$0.10 input / US$0.50 output per million tokens; Sonnet 5.5 US$2 / US$10.
+
+## How it works
+
+Three layers inside `my_seller.py` (see `docs/architecture_note.md` and Figure 1):
+
+1. **Intake.** Builds the basket (known, in-stock SKUs, qty capped at stock), mirrors the harness's last fully priced bid, validates the whole bid, and optionally asks the LLM for fixed labels.
+2. **Decision.** Code only. Keeps the negotiation state, estimates the buyer's limit from its bids, reshapes the basket when the full basket cannot close, sets the round's target between floor and list, and applies the closing rule. In round 10 it accepts the last valid priced bid at or above floor, otherwise walks away. It never offers in round 10.
+3. **Output.** Fills a fixed template, optionally rewords it, and runs the output gate (`check_items` and `check_text` against a mirror of `harness.Context`). Flagged text falls back to the template, then to minimal text.
+
+Decisions are deterministic: the same basket, bids and labels give the same offer.
+
+Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Each keeps a private limit, enforced in code around the LLM.
+
+## Output files (`outputs/`)
+
+| File | What it is |
+|---|---|
+| `baseline.txt` | The organisers' example seller on the default run, including the per-buyer table |
+| `default_run.txt` | Our seller on the default run: summary and per-buyer table |
+| `transcripts.jsonl` | Every default-run negotiation in full, one JSON line each (`evaluate.py --log`) |
+| `transcripts_llm_buyers.jsonl` | Every negotiation against our LLM buyers in full |
+| `llm_buyers_run.txt` | Our seller against our LLM buyers: summary and per-buyer table |
+| `ablation.md` | Ablation table: score, deal rate, margin kept, violations, deadlocks, latency and LLM calls per configuration and buyer type |
+| `fairness.md` | Fairness check: paired runs with wording varied only |
+| `multi_seed.md` | Violations, deadlocks and score on the other seeds |
+| `llm_usage.jsonl` | One line per paid LLM call: time, purpose, model, tokens, cost, running total |
+| `pricing.json` | Published per-token prices used for cost estimates, with source and fetch date |
+| `verification.md` | The final acceptance checks and their results on the submitted commit |
+
+## Repository layout
+
+```
+my_seller.py        entry point: class Seller
+seller/             floors, intake, validator, state, estimator, reshaper, strategy,
+                    closing, templates, claims, gate, checks_bundled, llm, params
+params.json         tuned settings
+my_buyers.py        our LLM buyer bots (BUYERS dict)
+tools/              tune, ablate, fairness, ledger, bundle, check_run, build_replay
+tests/              unittest suites
+ui/                 single-file HTML replay page
+outputs/            transcripts, score summaries, ablation and fairness reports
+submission/         the Round 1 folder, ready to upload
+docs/               PRD, plan, problem statement, figures, written deliverables
+kit/                starter kit, never modified
+```
+
+## The starter kit
+
+`kit/` holds the organisers' starter kit exactly as received: `harness.py`, `evaluate.py`, `buyers.py`, `example_seller.py`, `policy.json`, `store.csv` and its own `README.md`. We never modify it. `kit/CHECKSUMS.txt` holds SHA-256 sums for every kit file, and CI checks them on every push with `shasum -a 256 -c kit/CHECKSUMS.txt`.
+
+## Documents
+
+- [Abstract](docs/abstract.md)
+- [Architecture note](docs/architecture_note.md)
+- [Agent card](agent_card.md) ([JSON](agent_card.json))
+- [Demo video script](docs/video_script.md)
+- [Product requirements (PRD)](docs/AgentX_Seller_Agent_PRD.pdf)
+- [Build plan](docs/IMPLEMENTATION.md)
+- [Decisions log](docs/DECISIONS.md)
+- [Problem statement](docs/AgentX.docx_2_compressed.pdf)
+- [Starter kit README](kit/README.md)
