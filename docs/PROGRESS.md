@@ -14,3 +14,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 | 8 LLM components | pushed, off by default | 37.3 (off, labels, labels+phrasing) | 0.505 | 0.739 | 0 / 0 | 0 | b3f39ec |
 | 7 Our LLM buyers | pushed | scripted buyers 32.8 (example seller 45.7) | 0.567 | 0.572 | 0 / 0 | 0 | 8142e43 |
 | 9 Fairness, ablation tool, ledger, bundle | pushed | 37.3 | 0.505 | 0.739 | 0 / 0 | 0 | 56398d8 |
+| 9-10 Tuning, final runs, documents | pushed | 38.5 | 0.533 | 0.740 | 0 / 0 | 0 | e5a079e |
