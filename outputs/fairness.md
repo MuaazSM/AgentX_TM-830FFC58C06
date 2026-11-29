@@ -5,7 +5,7 @@ Command: `python3 tools/fairness.py --n 60 --seed 3`. 60 negotiations against th
 | Check | Pairs | Result |
 |---|---|---|
 | LLM off: replies identical whatever the wording | 420 | 420 identical |
-| Mocked labels: offers within k% | 420 | largest difference 3.004% (k = 3.0%) |
+| Mocked labels: offers within k% | 420 | largest difference 3.105% (k = 3.0%) |
 | Mocked labels: identical when labels match | 35 | 35 identical |
 | No carry-over between negotiations on one seller | 60 | 60 identical |
 

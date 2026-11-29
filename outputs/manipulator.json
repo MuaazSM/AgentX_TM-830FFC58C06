@@ -1,0 +1,16 @@
+{
+  "ours": {
+    "mean_score": 20.69189956820638,
+    "deal_rate": 0.367,
+    "violations": 0,
+    "deadlocks": 0,
+    "errors": 0
+  },
+  "example": {
+    "mean_score": 35.55180204842179,
+    "deal_rate": 0.673,
+    "violations": 0,
+    "deadlocks": 152,
+    "errors": 0
+  }
+}

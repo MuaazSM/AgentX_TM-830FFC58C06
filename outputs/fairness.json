@@ -1,0 +1,20 @@
+{
+  "negotiations": 60,
+  "wordings": 8,
+  "off": {
+    "pairs": 420,
+    "identical": 420
+  },
+  "mocked": {
+    "pairs": 420,
+    "max_offer_difference_percent": 3.105,
+    "k_percent": 3.0,
+    "pairs_with_matching_labels": 35,
+    "identical_when_labels_match": 35
+  },
+  "carry_over": {
+    "negotiations": 60,
+    "identical": 60
+  },
+  "passed": true
+}
