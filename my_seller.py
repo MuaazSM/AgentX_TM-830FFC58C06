@@ -5,7 +5,7 @@
 Code decides every price; nothing a buyer writes can set one. See README.md and docs/.
 """
 from seller import floors as _floors
-from seller import intake, params as _params
+from seller import intake, params as _params, validator
 from seller.state import NegotiationState
 
 
@@ -41,13 +41,30 @@ class Seller:
             st.basket = [(s, q) for s, q in st.basket if s in self.floors]
             if not st.basket:
                 return {"type": "walk_away", "text": "Sorry, I can't supply that order."}
+        self._track_bid(message)
         if st.round >= self.max_rounds:
+            if st.last_bid is not None and not validator.bid_problems(st.last_bid, st.basket, self.store, self.floors):
+                return {"type": "accept", "text": ""}
             return {"type": "walk_away", "text": ""}
         if not st.basket:
             return {"type": "message", "text": "Which products and quantities would you like?"}
         offer = [{"sku": s, "qty": q, "unit_price": self.store[s]["price"]} for s, q in st.basket]
         st.last_offer = offer
         return {"type": "offer", "items": offer, "text": ""}
+
+    def _track_bid(self, message):
+        """Mirror the harness's last fully priced bid and record the bid on our lines as a share of list."""
+        st = self.state
+        if not validator.is_priced_bid(message):
+            return
+        st.last_bid = message["items"]
+        lines = validator.clean_lines(st.last_bid, st.basket, self.store)
+        share = validator.bid_share(lines, self.store)
+        if share is not None:
+            st.bids.append((st.round, share, sum(q * p for _, q, p in lines)))
+        if not validator.bid_problems(st.last_bid, st.basket, self.store, self.floors) and \
+                len(st.last_bid) == len(st.basket) and all(i["qty"] == dict(st.basket)[i["sku"]] for i in st.last_bid):
+            st.best_bid_total = max(st.best_bid_total, validator.total(st.last_bid))
 
     def _safe_reply(self, message):
         st = self.state
