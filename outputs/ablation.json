@@ -1,0 +1,107 @@
+[
+  {
+    "name": "Concession schedule only (rules)",
+    "scope": "all seeds",
+    "default": 36.74542473554268,
+    "mean": 34.96672233734453,
+    "ours": 31.530793592322958,
+    "deal": 0.5095238095238095,
+    "margin": 0.7211718873330806,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.68944167999457,
+      "hard_bargainer": 20.58587870223275,
+      "manipulator": 14.960953824400706
+    }
+  },
+  {
+    "name": "+ buyer-limit estimator",
+    "scope": "all seeds",
+    "default": 37.89238896025973,
+    "mean": 36.30579570463406,
+    "ours": 33.576679258745386,
+    "deal": 0.5095238095238095,
+    "margin": 0.7436824001546303,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.92196234765206,
+      "hard_bargainer": 22.496761508416892,
+      "manipulator": 16.25844302471025
+    }
+  },
+  {
+    "name": "+ text price hint (rules parser)",
+    "scope": "all seeds",
+    "default": 37.89238896025973,
+    "mean": 36.30579570463406,
+    "ours": 33.98532115864495,
+    "deal": 0.5095238095238095,
+    "margin": 0.7436824001546303,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.92196234765206,
+      "hard_bargainer": 22.496761508416892,
+      "manipulator": 16.25844302471025
+    }
+  },
+  {
+    "name": "+ basket reshaper",
+    "scope": "all seeds",
+    "default": 38.51282981650101,
+    "mean": 37.28912715849307,
+    "ours": 35.27661427023778,
+    "deal": 0.5333333333333333,
+    "margin": 0.739675596329299,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.92196234765206,
+      "hard_bargainer": 23.969864650347834,
+      "manipulator": 16.64666245150314
+    }
+  },
+  {
+    "name": "+ signal reader labels (claude-haiku-5-5)",
+    "scope": "seed 0 only",
+    "default": 38.4818695901856,
+    "mean": 38.4818695901856,
+    "ours": 35.23251636058403,
+    "deal": 0.5333333333333333,
+    "margin": 0.7390950920858851,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.90917071174582,
+      "hard_bargainer": 23.9048132012928,
+      "manipulator": 16.63162485751818
+    }
+  },
+  {
+    "name": "+ phrasing (claude-haiku-5-5)",
+    "scope": "seed 0 only",
+    "default": 38.4818695901856,
+    "mean": 38.4818695901856,
+    "ours": 35.23251636058403,
+    "deal": 0.5333333333333333,
+    "margin": 0.7390950920858851,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.90917071174582,
+      "hard_bargainer": 23.9048132012928,
+      "manipulator": 16.63162485751818
+    }
+  },
+  {
+    "name": "Not shipped: final offer in round 10 (breaks the round 10 rule)",
+    "scope": "all seeds",
+    "default": 52.29749656611394,
+    "mean": 49.83605005464855,
+    "ours": 44.94476575221318,
+    "deal": 0.7714285714285715,
+    "margin": 0.6900707837226461,
+    "bad": 0,
+    "by": {
+      "cooperative": 74.92196234765206,
+      "hard_bargainer": 43.890129441075516,
+      "manipulator": 38.08039790961426
+    }
+  }
+]
