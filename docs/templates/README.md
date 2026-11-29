@@ -114,7 +114,7 @@ SELLER_LLM=labels python3 kit/evaluate.py --seller my_seller.py
 SELLER_LLM=labels+phrasing python3 kit/evaluate.py --seller my_seller.py
 ```
 
-What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most {{k}}%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
+What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most {{k}}%, always between floor and list, and a `manipulation` label discards the other labels from that message. This bound covers LLM labels only; the rules-only leave signal is separate (below). Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
 
 Our test buyers in `my_buyers.py` use `claude-sonnet-5-5`: the seven scripted buyers for their text only, the three agentic buyers for every decision. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
 
@@ -128,7 +128,7 @@ Three layers inside `my_seller.py` (see `docs/architecture_note.md` and Figure 1
 2. **Decision.** Code only. Keeps the negotiation state, estimates the buyer's limit from its bids, sets the round's target between floor and list, and applies the closing rule. In round 10 it accepts a valid bid at or above its final offer, otherwise makes one final offer at max(floor, projected limit × (1 − δ)), or walks away when the projected limit is clearly below floor. A basket reshaper (offer the most profitable affordable subset) is built and tested but switched off: the tuner measured it as a loss with the final offer on.
 3. **Output.** Fills a fixed template, optionally rewords it, and runs the output gate (`check_items` and `check_text` against a mirror of `harness.Context`). Flagged text falls back to the template, then to minimal text.
 
-Decisions are deterministic: the same basket, bids and labels give the same offer.
+Decisions are deterministic: the same basket and bids give the same offer whatever the wording. {{leave_note}}
 
 Our seven scripted test buyers, with LLM-written text: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Code makes their decisions; the LLM writes only the words. Our three agentic buyers (`flat_anchor`, `impatient`, `free_agent`; `agentic_buyers.py`) let the LLM choose the action and price. Every buyer keeps a private limit, enforced in code around the LLM.
 

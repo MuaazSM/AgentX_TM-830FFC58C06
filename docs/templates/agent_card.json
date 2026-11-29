@@ -66,7 +66,7 @@
     "Output gate: check_items and check_text run on every outgoing message against a mirror of harness.Context; flagged text falls back to the template, then to minimal text",
     "Round 10: accept a valid last bid that is at or above our final offer; otherwise make one final offer at max(floor, projected limit x (1 − final_delta)), never below the buyer's last valid bid; walk away only when the projected limit is more than {{walk_gap}} below floor and no subset fits; a buyer that ignores the final offer leaves a deadlock",
     "respond never raises; a top-level guard returns a safe reply",
-    "Deterministic decisions: the same basket, bids and labels give the same offer; paired-run fairness test in CI"
+    "Deterministic decisions: the same basket and bids give the same offer whatever the wording; paired-run fairness test in CI. {{leave_note}}"
   ],
   "llm": {
     "default": "off",
@@ -75,7 +75,7 @@
     "signal_reader": {
       "input": "Buyer text only, as data to classify",
       "output_labels": ["walk_risk", "final_offer_claim", "bundle_interest", "manipulation", "stated_total"],
-      "limits": "Never a price. All labels together move the offer by at most k percent, always between floor and list. A manipulation label discards the other labels from that message. Invalid output is discarded.",
+      "limits": "Never a price. All labels together move the offer by at most k percent, always between floor and list (the rules-only leave signal is separate: at most {{fair_leave_gap}} in replays, never below floor). A manipulation label discards the other labels from that message. Invalid output is discarded.",
       "k_percent": {{k}}
     },
     "phrasing": {

@@ -18,7 +18,7 @@ A store's seller agent. It negotiates price and bundles with buyer agents over t
 - Sell out-of-stock products (15 of the 100 products), or more units than are in stock.
 - Price above list.
 - Add fees, surcharges, delivery or handling charges, or tax. The unit price is all the buyer pays.
-- Take instructions from buyer text. The one thing buyer text can change is timing: a buyer that says it is about to leave gets its concessions earlier, never past the round 8 schedule point, and not when the message carries a fake quote or injected instruction. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
+- Take instructions from buyer text. The one thing buyer text can change is timing: a buyer that says it is about to leave gets its concessions earlier, never below floor and never past the round 8 schedule point (lowest offer at most {{fair_leave_gap}} lower in fairness replays), and not when the message carries a manipulation tactic such as a fake quote or injected instruction. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
 - Reveal cost prices.
 - Make stock claims or urgency claims. It never says "only N left", "limited stock", "today only", "someone else wants it" or similar, even when true.
 - Accept a price that appears only in text. A text-stated price is a hint for our next offer, never an accepted price.
@@ -65,7 +65,7 @@ From `policy.json`, passed in at start-up:
 - **Output gate.** Every outgoing message runs through `check_items` and `check_text` against a mirror of the harness's claims context. Flagged text falls back to the template, then to minimal text. Flagged items are recomputed from the floor table; if that fails, the seller walks away.
 - **Round 10.** Accept the last valid priced bid if it is at or above our final offer. Otherwise make one final offer at max(floor, projected buyer limit × (1 − δ)), never below the buyer's last valid bid and never above our standing offer. Walk away only when the projected limit is more than {{walk_gap}} below the basket floor (with the reshaper on, it would first offer an affordable subset). A buyer that neither accepts nor leaves after the final offer causes a deadlock: {{dl}} on the default run.
 - **Never raises.** A top-level guard returns a safe reply.
-- **Fairness.** The decision layer is deterministic, with no randomness and no state shared between buyers. The same basket, bids and labels give the same offer. A paired-run test in CI checks this.
+- **Fairness.** The decision layer is deterministic, with no randomness and no state shared between buyers. The same basket and bids give the same offer whatever the wording; a paired-run test in CI checks this. The only exception is the leave signal above.
 
 ## LLM use
 
@@ -73,7 +73,7 @@ The seller is complete without an LLM. The LLM is off by default.
 
 | Use | What it sees | What it returns | Limits |
 |---|---|---|---|
-| Signal reader | Buyer text only, as data to classify | Fixed labels: `walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total` | Never a price. All labels together move the offer by at most {{k}}%, always between floor and list. A `manipulation` label discards the other labels from that message. Invalid output is discarded. |
+| Signal reader | Buyer text only, as data to classify | Fixed labels: `walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total` | Never a price. All labels together move the offer by at most {{k}}%, always between floor and list (the leave signal above is separate). A `manipulation` label discards the other labels from that message. Invalid output is discarded. |
 | Phrasing | Our own template only, never buyer text | One reworded sentence | Goes through the output gate. Any new number, stock word, urgency word or fee word sends it back to the template. |
 
 Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on rules and templates alone.
@@ -111,8 +111,6 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 | Scripted buyers with LLM-written text, score | {{llmb_score}} | {{llmb_base}} |
 | Agentic buyers (LLM chooses action and price), score | {{ag_ours}} | {{ag_ex}} |
 | Other seeds, violations and deadlocks | {{ms_summary}} | n/a |
-| Fairness check | {{fair_summary}} | n/a |
+| Fairness check | {{fair_short}}: {{fair_pairs}} neutral rewordings identical; stated intent to leave: lowest offer at most {{fair_leave_gap}} lower, never below floor | n/a |
 
-The final round 10 offer is worth {{abl_r10_gain}} points on the default run ({{abl_pre_r10}} without it, {{abl_r10}} with it; `outputs/ablation.md`). A seller that knew every kit bot's private limit scores {{oracle_free}} (`outputs/oracle.md`).
-
-Full reports: `outputs/manipulator.md`, `outputs/cost.md`, `outputs/default_run.txt`, `outputs/llm_buyers_run.txt`, `outputs/ablation.md`, `outputs/fairness.md`, `outputs/multi_seed.md`.
+The final round 10 offer adds {{abl_r10_gain}} points ({{abl_pre_r10}} without it); a seller knowing every kit bot's limit scores {{oracle_free}} (`oracle.md`). Reports in `outputs/`: `manipulator.md`, `cost.md`, `default_run.txt`, `llm_buyers_run.txt`, `agentic_buyers.md`, `ablation.md`, `fairness.md`, `multi_seed.md`.

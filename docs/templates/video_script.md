@@ -61,7 +61,7 @@ python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_
 - **Commands:**
   - `cat agent_card.md`
   - `cat outputs/fairness.md`
-- **Narration (about 35 words):** "The agent card says what we negotiate: price from floor to list, bundle and quantity. And what we never do: go below floor, add fees, or obey buyer text. Same inputs, same offer: the fairness check is a {{fair_short}}."
+- **Narration (about 35 words):** "Agent card: we negotiate price, bundle and quantity, and never go below floor, add fees or obey buyer text. Fairness: {{fair_short}}. Same bids, same offer whatever the wording; a stated leave only brings concessions earlier, at most {{fair_leave_gap}}."
 
 ### 7. Cost and scale (2:50 to 3:00, 10 s)
 

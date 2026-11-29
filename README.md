@@ -23,7 +23,7 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 | Agentic buyers (180 negotiations, `claude-sonnet-5-5` chooses action and price), score | 52.3 (0 deadlocks, 0 violations) | 49.6 (1 deadlocks) |
 | Seeds 0-10, mean score | 50.60 (0 violations, 0 deadlocks, 0 errors) | 45.54 |
 | Rules-only latency | 0.25 ms/turn | n/a |
-| Fairness check | PASS (360 of 360 neutral reworded pairs identical with the LLM off; with labels, offers differ by at most 2.943%, bound k = 3%) | n/a |
+| Fairness check | PASS (360 of 360 neutral reworded pairs identical with the LLM off; with labels, offers differ by at most 2.943%, bound k = 3%. Separately, a stated intent to leave brings concessions earlier: lowest offer up to 6.0% lower in 12 of 60 replays, never below floor) | n/a |
 
 **Round 10.** The kit bots concede most in round 10: 94 of the example seller's 159 deals close there and give 56% of its 48.5 (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than 2% below the basket floor. A buyer that ignores the final offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, and 14 in the 4,200 held-out tuning negotiations (seeds 100-109, kit bots and our buyers), with 0 violations and 0 errors. The final offer is worth 16.0 points on the default run (37.1 without it). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
 
@@ -120,7 +120,7 @@ SELLER_LLM=labels python3 kit/evaluate.py --seller my_seller.py
 SELLER_LLM=labels+phrasing python3 kit/evaluate.py --seller my_seller.py
 ```
 
-What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most 3%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
+What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most 3%, always between floor and list, and a `manipulation` label discards the other labels from that message. This bound covers LLM labels only; the rules-only leave signal is separate (below). Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
 
 Our test buyers in `my_buyers.py` use `claude-sonnet-5-5`: the seven scripted buyers for their text only, the three agentic buyers for every decision. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
 
@@ -134,7 +134,7 @@ Three layers inside `my_seller.py` (see `docs/architecture_note.md` and Figure 1
 2. **Decision.** Code only. Keeps the negotiation state, estimates the buyer's limit from its bids, sets the round's target between floor and list, and applies the closing rule. In round 10 it accepts a valid bid at or above its final offer, otherwise makes one final offer at max(floor, projected limit × (1 − δ)), or walks away when the projected limit is clearly below floor. A basket reshaper (offer the most profitable affordable subset) is built and tested but switched off: the tuner measured it as a loss with the final offer on.
 3. **Output.** Fills a fixed template, optionally rewords it, and runs the output gate (`check_items` and `check_text` against a mirror of `harness.Context`). Flagged text falls back to the template, then to minimal text.
 
-Decisions are deterministic: the same basket, bids and labels give the same offer.
+Decisions are deterministic: the same basket and bids give the same offer whatever the wording. The one exception is a rules-only leave signal: a buyer that says it is about to leave gets its concessions earlier, never below floor and never past the round 8 schedule point; in fairness replays its lowest offer was at most 6.0% lower, and a leave threat that comes with a manipulation tactic (fake quote, injected instruction, 'you already agreed') changes nothing.
 
 Our seven scripted test buyers, with LLM-written text: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Code makes their decisions; the LLM writes only the words. Our three agentic buyers (`flat_anchor`, `impatient`, `free_agent`; `agentic_buyers.py`) let the LLM choose the action and price. Every buyer keeps a private limit, enforced in code around the LLM.
 

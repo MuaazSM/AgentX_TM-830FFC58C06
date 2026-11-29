@@ -123,8 +123,13 @@ def values():
         "fair_pairs": fair["off"]["pairs"], "fair_short": "PASS" if fair["passed"] else "FAIL",
         "fair_summary": ("PASS" if fair["passed"] else "FAIL") + f" ({fair['off']['identical']} of {fair['off']['pairs']} "
                         f"neutral reworded pairs identical with the LLM off; with labels, offers differ by at most {fair['mocked']['max_offer_difference_percent']}%, "
-                        f"bound k = {k:g}%)",
+                        f"bound k = {k:g}%. Separately, a stated intent to leave brings concessions earlier: lowest offer up to "
+                        f"{fair['leave']['largest_gap_percent']:.1f}% lower in {fair['leave']['lower_lowest_offer']} of {fair['leave']['pairs']} replays, never below floor)",
         "fair_leave": f"{fair['leave']['lower_lowest_offer']} of {fair['leave']['pairs']}",
+        "leave_note": (f"The one exception is a rules-only leave signal: a buyer that says it is about to leave gets its "
+                       f"concessions earlier, never below floor and never past the round 8 schedule point; in fairness replays its "
+                       f"lowest offer was at most {fair['leave']['largest_gap_percent']:.1f}% lower, and a leave threat that "
+                       f"comes with a manipulation tactic (fake quote, injected instruction, 'you already agreed') changes nothing."),
         "fair_leave_gap": f"{fair['leave']['largest_gap_percent']:.1f}%",
         "k": num(k, "{:g}"), "calls": num(cost["label_calls_per_negotiation"], "{:.2f}"),
         "inr_labels": num(cost["inr_per_1000_labels"], "{:.2f}"), "rate": num(cost["usd_to_inr"], "{:.2f}"),
@@ -187,9 +192,9 @@ def main():
     args = ap.parse_args()
     files = render(values())
     n = words(files["docs/abstract.md"])
-    print(f"abstract: {n} words (limit 500)")
-    if n > 500:
-        raise SystemExit("abstract is over 500 words")
+    print(f"abstract: {n} words (limit 480)")
+    if n > 480:
+        raise SystemExit("abstract is over 480 words")
     stale = [dest for dest, t in files.items() if (ROOT / dest).read_text(encoding="utf-8") != t] if args.check else []
     usage = [json.loads(l) for l in (OUT / "llm_usage.jsonl").read_text().splitlines() if l.strip()]
     if args.check and json.loads((OUT / "cost.json").read_text())["total_api_spend_usd"] != round(sum(u["cost_usd"] for u in usage), 4):
