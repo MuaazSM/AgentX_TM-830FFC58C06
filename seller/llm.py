@@ -15,6 +15,7 @@ Switches (environment variables):
     SELLER_LLM_MODEL      overrides the seller model (default claude-haiku-5-5)
     LLM_BUDGET_USD        stop paid calls once the logged total reaches this (default 22)
     LLM_OFFLINE           1 = cache only, never make a paid call
+    LLM_CACHE_DIR         where cached replies live (default .cache/llm)
 """
 import hashlib
 import json
@@ -31,7 +32,7 @@ SELLER_MODEL = "claude-haiku-5-5"
 BUYER_MODEL = "claude-sonnet-5-5"
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = ROOT / ".cache" / "llm"
+CACHE_DIR = Path(os.environ.get("LLM_CACHE_DIR") or (ROOT / ".cache" / "llm"))
 USAGE_LOG = ROOT / "outputs" / "llm_usage.jsonl"
 PRICING_FILE = ROOT / "outputs" / "pricing.json"
 
