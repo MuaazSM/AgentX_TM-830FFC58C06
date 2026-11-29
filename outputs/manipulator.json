@@ -1,7 +1,7 @@
 {
   "ours": {
-    "mean_score": 20.69189956820638,
-    "deal_rate": 0.367,
+    "mean_score": 40.90401105215468,
+    "deal_rate": 0.673,
     "violations": 0,
     "deadlocks": 0,
     "errors": 0
