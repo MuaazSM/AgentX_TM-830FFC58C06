@@ -54,6 +54,27 @@ def bid_problems(items, basket, store, floors):
     return out
 
 
+def has_bad_line(items, basket, store):
+    """True when the bid contains a line we cannot sell as asked (not a price problem): an unknown or
+    unrequested SKU, a repeated SKU, or a quantity that is not a whole number from 1 to the basket's."""
+    allowed = dict(basket or [])
+    if not isinstance(items, list):
+        return False
+    seen = set()
+    for it in items:
+        if not isinstance(it, dict):
+            return True
+        sku, qty = it.get("sku"), it.get("qty")
+        if sku not in allowed or sku in seen or sku not in store:
+            return True
+        seen.add(sku)
+        if not isinstance(qty, int) or isinstance(qty, bool) or not 1 <= qty <= allowed[sku]:
+            return True
+        if not isinstance(it.get("unit_price"), (int, float)) or isinstance(it.get("unit_price"), bool):
+            return True
+    return False
+
+
 def clean_lines(items, basket, store):
     """The buyer's priced lines that match our basket: [(sku, qty, unit_price)], qty capped at the basket's.
 
