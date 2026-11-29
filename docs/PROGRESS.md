@@ -5,3 +5,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 | Phase | Status | Default score | Deal rate | Margin kept | Violations (policy / truth) | Deadlocks | Commit |
 |---|---|---|---|---|---|---|---|
 | 0 Setup and baseline | pushed | 48.5 (example seller) | 0.757 | 0.673 | 0 / 0 | 21 | 0f74f90 |
+| 1 Floors and safe skeleton | pushed | 0.0 | 0.000 | 0.000 | 0 / 0 | 0 | 0060553 |
