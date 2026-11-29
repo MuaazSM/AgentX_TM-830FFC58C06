@@ -3,10 +3,11 @@
     python3 tools/tune.py --train 1-6 --holdout 100-109     # writes outputs/tune_result.json
     cp outputs/tune_result.json params.json                 # adopt
 
-Objective: mean score over the training seeds, half against the kit bots and half against our test buyers
-in scripted mode (MY_BUYERS=scripted: the same decisions as the LLM buyers, no API calls). Held-out seeds
-are never seen by the search; their scores are reported for the chosen settings and for the starting ones.
-Rules that are not tuned: final_round_offer stays off (no offer in round 10), LLM switches stay off.
+Objective: mean score over the training seeds, half against the kit bots and half against our LLM test
+buyers replaying cached replies only (MY_BUYERS=llm, LLM_OFFLINE=1: never a paid call; a reply not in the
+cache falls back to the scripted line, and the buyers' decisions are code in both cases). Held-out seeds are
+never seen by the search; their scores are reported for the chosen settings and for the starting ones.
+Not tuned: the seller's LLM switches stay off.
 """
 import argparse
 import json
@@ -16,7 +17,8 @@ import sys
 import time
 from pathlib import Path
 
-os.environ["MY_BUYERS"] = "scripted"
+os.environ["MY_BUYERS"] = "llm"
+os.environ["LLM_OFFLINE"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from runlib import ROOT, evaluate_seller, seller_class  # noqa: E402
 from multi_seed import parse_seeds  # noqa: E402
@@ -33,6 +35,8 @@ GRID = {
     "reshape_round": [8, 9],
     "fit_tie": [0.0005, 0.001, 0.002],
     "fallback_mult": [1.0, 2.0, 3.0],
+    "final_delta": [0.0, 0.005, 0.01, 0.02, 0.04, 0.08],
+    "final_walk_gap": [0.0, 0.02, 0.05, 0.1, 0.2, 1.0],
 }
 
 
@@ -49,7 +53,6 @@ def make(base, over):
         def __init__(self, store, policy):
             super().__init__(store, policy)
             self.params.update(over)
-            self.params["final_round_offer"] = False
             self.llm_mode = "off"
     return Tuned
 
@@ -61,14 +64,16 @@ def score(base, over, seeds, mine, cache):
     cls = make(base, over)
     kit = [evaluate_seller(cls, seed=s)[0] for s in seeds]
     ours = [evaluate_seller(cls, seed=s, buyer_classes=mine)[0] for s in seeds]
-    bad = sum(r["policy"] + r["truth"] + r["deadlocks"] + r["errors"] for r in kit + ours)
-    val = (statistics.mean(r["score"] for r in kit), statistics.mean(r["score"] for r in ours), bad)
+    # violations and errors are hard failures; deadlocks are already charged in the score (-0.25 each)
+    bad = sum(r["policy"] + r["truth"] + r["errors"] for r in kit + ours)
+    dl = sum(r["deadlocks"] for r in kit + ours)
+    val = (statistics.mean(r["score"] for r in kit), statistics.mean(r["score"] for r in ours), bad, dl)
     cache[key] = val
     return val
 
 
 def objective(v):
-    kit, ours, bad = v
+    kit, ours, bad = v[:3]
     return (kit + ours) / 2 - 100 * bad
 
 
@@ -107,12 +112,14 @@ def main():
     result = {
         "params": best,
         "tuned_by": f"python3 tools/tune.py --train {args.train} --holdout {args.holdout} --passes {args.passes}",
-        "objective": "mean score: half kit bots, half our test buyers (scripted), training seeds",
+        "objective": "mean score: half kit bots, half our LLM test buyers (cached replies only), training seeds",
         "train": {"seeds": args.train, "kit": round(best_v[0], 2), "our_buyers": round(best_v[1], 2),
+                  "deadlocks": best_v[3],
                   "start_kit": round(score(base, start, train, mine, cache)[0], 2),
                   "start_our_buyers": round(score(base, start, train, mine, cache)[1], 2)},
         "holdout": {"seeds": args.holdout, "kit": round(hold_best[0], 2), "our_buyers": round(hold_best[1], 2),
-                    "violations_deadlocks_errors": hold_best[2],
+                    "violations_errors": hold_best[2], "deadlocks": hold_best[3],
+                    "start_deadlocks": hold_start[3],
                     "start_kit": round(hold_start[0], 2), "start_our_buyers": round(hold_start[1], 2)},
         "minutes": round((time.time() - t0) / 60, 1),
     }
