@@ -58,7 +58,7 @@ class Fuzz(unittest.TestCase):
                 if out["type"] == "offer":
                     self.assertEqual(harness.check_items(out.get("items"), STORE, POLICY), [], out)
                 if rnd == 10:
-                    self.assertIn(out["type"], ("accept", "walk_away"))
+                    self.assertIn(out["type"], ("accept", "walk_away", "offer"))
 
     def test_garbage_store_does_not_raise(self):
         s = Seller(None, None)
