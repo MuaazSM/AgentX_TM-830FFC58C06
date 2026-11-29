@@ -10,14 +10,17 @@ PARAMS_FILE = Path(__file__).resolve().parent.parent / "params.json"
 DEFAULTS = {
     "c_cap": 1.0,              # largest planned concession before the final rounds
     "beta": 4.0,               # schedule shape; higher concedes later
-    "gamma": 2.0,              # how fast the target moves from schedule to projected limit
-    "delta": 0.02,             # safety margin under the projected limit
+    "gamma": 8.0,              # how fast the target moves from schedule to projected limit
+    "delta": 0.01,             # safety margin under the projected limit
     "R_final": 9,              # last round in which we make an offer
     "early_close_round": 6,    # best price on the table by this round for a fast-conceding buyer
     "bundle_bonus": 0.05,      # extra concession fraction for multi-line or multi-unit baskets
     "k": 3.0,                  # largest shift, in % of the offered total, that LLM labels may cause
     "fast_open_gap": 0.05,     # opening bid share within this of the floor share marks a fast buyer
     "fast_step": 0.25,         # one bid step of this share of headroom marks a fast buyer
+    "fallback_mult": 2.0,      # estimator fallback: last bid plus this many times the last increase
+    "max_rmse": 0.03,          # estimator: worse fits than this fall back
+    "fit_tie": 0.001,          # estimator: fits within this of the best count as ties
     "use_estimator": True,
     "use_reshaper": False,
 }

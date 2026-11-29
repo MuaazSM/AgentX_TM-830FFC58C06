@@ -6,7 +6,7 @@ Code decides every price; nothing a buyer writes can set one. Every reply passes
 See README.md and docs/.
 """
 from seller import floors as _floors
-from seller import closing, gate, intake, params as _params, strategy, templates, validator
+from seller import closing, estimator, gate, intake, params as _params, strategy, templates, validator
 from seller.claims import Claims
 from seller.state import NegotiationState
 
@@ -66,8 +66,19 @@ class Seller:
             return {"type": "message"}, [templates.ASK_ITEMS]
         pricer = strategy.Pricer(st.basket, self.store, self.floors)
         self._classify(pricer)
-        st.target = strategy.target(st.round, st, pricer, self.params, projected=None)
+        projected = self._projected(pricer)
+        st.target = strategy.target(st.round, st, pricer, self.params, projected=projected)
         return closing.decide(st, self.store, self.floors, st.target, text_price=None, params=self.params)
+
+    def _projected(self, pricer):
+        """The buyer's projected willingness for an offer this round, as a basket total, or None."""
+        st, p = self.state, self.params
+        if not p.get("use_estimator") or not st.bids:
+            return None
+        est = estimator.estimate([(m, s) for m, s, _ in st.bids], fallback_mult=p["fallback_mult"],
+                                 max_rmse=p["max_rmse"], tie=p["fit_tie"], at_round=p["R_final"])
+        st.estimate = est
+        return est.willingness(st.round) * pricer.L
 
     def _classify(self, pricer):
         """A buyer whose opening bid on our lines is already at or near our floor may close (or leave) early."""

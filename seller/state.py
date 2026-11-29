@@ -16,6 +16,7 @@ class NegotiationState:
         self.labels = None            # last LLM labels used
         self.fast_buyer = False       # opened high or conceding fast: bring the schedule forward
         self.target = None            # this round's target total
+        self.estimate = None          # last buyer-limit estimate
         self.debug = []               # per-turn records for the ledger
 
     def basket_dict(self):
