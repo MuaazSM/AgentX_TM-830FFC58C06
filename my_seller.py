@@ -61,7 +61,9 @@ class Seller:
                 return {"type": "walk_away"}, [templates.NOTHING_SELLABLE]
         self._track_bid(message)
         if st.round >= self.max_rounds:
-            return closing.final_round(st, self.store, self.floors)
+            if self.params.get("final_round_offer") and st.basket and st.bids:
+                self._projected(strategy.Pricer(st.basket, self.store, self.floors))
+            return closing.final_round(st, self.store, self.floors, self.params)
         if not st.basket:
             return {"type": "message"}, [templates.ASK_ITEMS]
         pricer = strategy.Pricer(st.basket, self.store, self.floors)

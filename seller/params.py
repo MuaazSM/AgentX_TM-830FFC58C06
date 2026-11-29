@@ -23,6 +23,9 @@ DEFAULTS = {
     "fit_tie": 0.001,          # estimator: fits within this of the best count as ties
     "use_estimator": True,
     "use_reshaper": False,
+    "final_round_offer": False,  # OFF: project rule is no offer in round 10. On only to measure its cost
+    "final_delta": 0.0,        # (measurement switch) margin under projected willingness for that offer
+    "final_gain": 0.02,        # (measurement switch) only offer when it beats the bid by this share
 }
 
 

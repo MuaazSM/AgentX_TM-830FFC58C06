@@ -13,8 +13,22 @@ def bid_lines(bid):
     return [(i["sku"], i["qty"]) for i in bid]
 
 
-def final_round(state, store, floors):
-    if state.last_bid is not None and not validator.bid_problems(state.last_bid, state.basket, store, floors):
+def final_round(state, store, floors, params=None):
+    """Round 10. Default (the project rule): accept a valid last bid, otherwise walk away.
+
+    With params["final_round_offer"] switched on (off by default, for measurement only) the seller instead
+    makes one last offer at its projected willingness when that beats the bid and clears the floor; a
+    buyer that counters it leaves a deadlock.
+    """
+    bid_ok = state.last_bid is not None and not validator.bid_problems(state.last_bid, state.basket, store, floors)
+    if params and params.get("final_round_offer") and state.basket and state.estimate is not None:
+        pricer = Pricer(state.basket, store, floors)
+        w = state.estimate.willingness(10) * pricer.L * (1 - params.get("final_delta", 0.0))
+        bid_total = validator.total(state.last_bid) if bid_ok else 0
+        if w >= pricer.F and w > bid_total * (1 + params.get("final_gain", 0.02)):
+            items = pricer.offer_at(min(w, state.last_offer_total or pricer.L))
+            return {"type": "offer", "items": items}, [templates.best_price(items, store, validator.total(items))]
+    if bid_ok:
         return {"type": "accept"}, [templates.accept(validator.total(state.last_bid))]
     return {"type": "walk_away"}, [templates.WALK_AWAY]
 
