@@ -6,7 +6,7 @@ Code decides every price; nothing a buyer writes can set one. Every reply passes
 See README.md and docs/.
 """
 from seller import floors as _floors
-from seller import closing, estimator, gate, intake, params as _params, strategy, templates, validator
+from seller import closing, estimator, gate, intake, params as _params, reshaper, strategy, templates, validator
 from seller.claims import Claims
 from seller.state import NegotiationState
 
@@ -70,7 +70,32 @@ class Seller:
         self._classify(pricer)
         projected = self._projected(pricer)
         st.target = strategy.target(st.round, st, pricer, self.params, projected=projected)
+        reshaped = self._reshape(pricer)
+        if reshaped is not None:
+            return reshaped
         return closing.decide(st, self.store, self.floors, st.target, text_price=None, params=self.params)
+
+    def _reshape(self, pricer):
+        """Late in the negotiation, offer the most profitable sub-basket the buyer can afford when the full
+        basket's floor is above its projected willingness (FR-10). None to keep the full basket."""
+        st, p = self.state, self.params
+        if not p.get("use_reshaper") or st.estimate is None or st.round < p["reshape_round"]:
+            return None
+        share = st.estimate.willingness(st.round)
+        lines = reshaper.best_subset(st.basket, self.store, self.floors, share)
+        if not lines:
+            return None
+        sub = strategy.Pricer(lines, self.store, self.floors)
+        items = sub.offer_at(max(sub.F, share * sub.L * (1 - p["delta"])))
+        total = validator.total(items)
+        if st.last_offer_total is not None and total > st.last_offer_total:
+            return None
+        bid = st.last_bid
+        if bid is not None and not validator.bid_problems(bid, st.basket, self.store, self.floors) and \
+                validator.total(bid) >= total:
+            return {"type": "accept"}, [templates.accept(validator.total(bid))]
+        text = templates.best_price(items, self.store, total) if st.round >= 8 else templates.offer(items, self.store, total)
+        return {"type": "offer", "items": items}, [text]
 
     def _projected(self, pricer):
         """The buyer's projected willingness for an offer this round, as a basket total, or None."""
