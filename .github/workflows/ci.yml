@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    env:
+      SELLER_LLM: "off"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Kit is unmodified
+        run: shasum -a 256 -c kit/CHECKSUMS.txt
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Default evaluation, LLM off
+        run: |
+          if [ -f my_seller.py ]; then
+            python kit/evaluate.py --seller my_seller.py --log ci_transcripts.jsonl
+            python tools/check_run.py ci_transcripts.jsonl
+          else
+            python kit/evaluate.py
+          fi
