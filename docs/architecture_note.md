@@ -20,7 +20,7 @@ Team TM-830FFC58C06 · AgentX Challenge 2 · **Code decides, the LLM advises and
 - *The LLM cannot set a price.* It classifies buyer text into fixed labels, which move the offer by at most 3%, inside floor to list; a manipulation label voids the rest. Phrasing never sees buyer text. No key, timeout or error: rules alone (an invalid-key run reproduces the LLM-off transcripts exactly).
 - *A final offer, then done.* Round 10: accept a valid bid at or above our final offer; else one final offer at max(floor, projected limit × (1 − δ)), never below the last valid bid; walk away only when the projected limit is more than 2% below floor. `start()` clears state, and the same basket, bids and labels give the same offer.
 
-**Measured** (`outputs/`): default run 53.3 with 0 / 0 / 0 policy / truth / deadlocks (example seller 48.5, 21 deadlocks); 11 seeds 0 violations, 0 deadlocks; LLM buyers 47.8 (example 45.7). The final round 10 offer adds 16.0 points (37.3 without it).
+**Measured** (`outputs/`): default run 53.1 with 0 / 0 / 0 policy / truth / deadlocks (example seller 48.5, 21 deadlocks); 11 seeds 0 violations, 0 deadlocks; scripted buyers with LLM text 47.5 (example 45.7); agentic buyers, where the LLM chooses action and price, 52.3 (example 49.6). The final round 10 offer adds 16.0 points (37.1 without it).
 
 **Cost and latency** (`outputs/cost.md`; Haiku 5.5 at US$0.10 in / US$0.50 out per million tokens; no key means no LLM cost)
 

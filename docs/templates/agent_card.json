@@ -90,8 +90,8 @@
     }
   },
   "known_limitations": [
-    "The buyer-limit estimator assumes a concession curve; LLM buyers may not follow one, so it falls back to a simpler rule and may leave margin on the table",
-    "Strategy settings were tuned on the kit bots and our own LLM buyers; hidden buyers may behave differently",
+    "The buyer-limit estimator assumes a concession curve; agentic LLM buyers may not follow one, so it falls back to a simpler rule and may leave margin on the table",
+    "Strategy settings were tuned on the kit bots and our scripted test buyers, then softened after runs against our agentic buyers; hidden buyers may behave differently",
     "When a buyer's limit is below every line's floor, no compliant deal exists and the seller walks away",
     "The bundled copy of the harness checks could fall out of date; the installed harness module is preferred",
     "Message text is short and plain on purpose",
@@ -110,12 +110,14 @@
     "baseline_example_seller": {"score": {{base_score}}, "policy_violations": 0, "truth_violations": 0, "deadlocks": {{base_dl}}},
     "reference_points": {"ours_without_round10_offer": {{abl_pre_r10}}, "oracle_without_round10_offer": {{oracle_rule}}, "oracle_with_round10_offer": {{oracle_free}}},
     "manipulator_only": {"score": {{man_ours}}, "example_seller_score": {{man_ex}}},
-    "llm_buyers": {"score": {{llmb_score}}, "example_seller_score": {{llmb_base}}},
+    "scripted_buyers_llm_text": {"score": {{llmb_score}}, "example_seller_score": {{llmb_base}}},
+    "agentic_buyers": {"negotiations": {{ag_n}}, "score": {{ag_ours}}, "example_seller_score": {{ag_ex}}, "deadlocks": {{ag_dl}}, "violations": {{ag_v}}},
     "other_seeds": "{{ms_summary}}",
     "fairness_check": "{{fair_summary}}",
     "reports": [
       "outputs/default_run.txt",
       "outputs/llm_buyers_run.txt",
+      "outputs/agentic_buyers.md",
       "outputs/ablation.md",
       "outputs/fairness.md",
       "outputs/multi_seed.md"

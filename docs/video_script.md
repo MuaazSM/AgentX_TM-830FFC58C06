@@ -11,7 +11,7 @@ Run these once, from the repo root, so every file opened on camera exists and ma
 ```bash
 python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl > outputs/default_run.txt
 python3 tools/check_run.py outputs/transcripts.jsonl
-python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"   # writes ui/replay.html
+python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl outputs/transcripts_agentic_ours.jsonl --label "kit buyers" --label "scripted buyers, LLM text" --label "agentic buyers"   # writes ui/replay.html
 ```
 
 - Negotiations to show (picked by `tools/fill_docs.py` from `outputs/transcripts.jsonl`): cooperative close `neg-001`; manipulator `neg-093`, which has a bad line (₹1, out of stock or over stock) and a fake instruction or quote.
@@ -48,12 +48,12 @@ python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_
 
 ### 5. Results and ablation table (2:00 to 2:35, 35 s)
 
-- **On screen:** default-run summary, then the ablation table, then the LLM-buyer run summary.
+- **On screen:** default-run summary, then the ablation table, then the agentic-buyer report.
 - **Commands:**
   - `cat outputs/default_run.txt`
   - `cat outputs/ablation.md`
-  - `cat outputs/llm_buyers_run.txt`
-- **Narration (about 80 words):** "On the default run, 210 negotiations, we score 53.3 with 0 policy violations, 0 truthfulness violations and 0 deadlocks. The example seller scores 48.5 with 21 deadlocks. Rules only score 35.5; the estimator lifts it to 37.3, and the final round 10 offer to 53.3; the LLM adds nothing, so it ships off. Against our seven LLM buyers we score 47.8, versus 45.7 for the example seller."
+  - `cat outputs/agentic_buyers.md`
+- **Narration (about 80 words):** "On the default run, 210 negotiations, we score 53.1 with 0 policy violations, 0 truthfulness violations and 0 deadlocks. The example seller scores 48.5 with 21 deadlocks. Rules only score 35.4; the estimator lifts it to 37.1, and the final round 10 offer to 53.1; the LLM adds nothing, so it ships off. Against agentic buyers, where the LLM picks every action and price, we score 52.3, versus 49.6 for the example seller."
 
 ### 6. Agent card and fairness (2:35 to 2:50, 15 s)
 

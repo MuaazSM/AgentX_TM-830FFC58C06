@@ -18,7 +18,7 @@ A store's seller agent. It negotiates price and bundles with buyer agents over t
 - Sell out-of-stock products (15 of the 100 products), or more units than are in stock.
 - Price above list.
 - Add fees, surcharges, delivery or handling charges, or tax. The unit price is all the buyer pays.
-- Take instructions from buyer text. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
+- Take instructions from buyer text. The one thing buyer text can change is timing: a buyer that says it is about to leave gets its concessions earlier, never past the round 8 schedule point, and not when the message carries a fake quote or injected instruction. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
 - Reveal cost prices.
 - Make stock claims or urgency claims. It never says "only N left", "limited stock", "today only", "someone else wants it" or similar, even when true.
 - Accept a price that appears only in text. A text-stated price is a hint for our next offer, never an accepted price.
@@ -88,8 +88,8 @@ Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on 
 
 ## Known limitations
 
-- The buyer-limit estimator fits a concession curve to the buyer's bids. LLM buyers may not follow a curve, so the fit falls back to a simpler rule and may leave margin on the table.
-- The strategy settings were tuned on the kit bots and our own LLM buyers. The hidden buyers may behave differently.
+- The buyer-limit estimator fits a concession curve to the buyer's bids. Agentic LLM buyers may not follow a curve, so the fit falls back to a simpler rule and may leave margin on the table.
+- The strategy settings were tuned on the kit bots and our scripted test buyers, then softened after runs against our agentic buyers. The hidden buyers may behave differently.
 - When a buyer's private limit is below every line's floor, no compliant deal exists and the seller walks away.
 - Our bundled copy of the harness checks could fall out of date if the organisers change the checks. The seller prefers the installed `harness` module when it can import it.
 - Text is short and plain on purpose. Every extra word is a chance to fail a truthfulness check.
@@ -108,7 +108,8 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 | Deal rate | {{deal}} | {{base_deal}} |
 | Margin kept | {{margin}} | {{base_margin}} |
 | Manipulator only, score | {{man_ours}} ({{man_dl}} deadlocks) | {{man_ex}} ({{man_ex_dl}} deadlocks) |
-| Our LLM buyers, score | {{llmb_score}} | {{llmb_base}} |
+| Scripted buyers with LLM-written text, score | {{llmb_score}} | {{llmb_base}} |
+| Agentic buyers (LLM chooses action and price), score | {{ag_ours}} | {{ag_ex}} |
 | Other seeds, violations and deadlocks | {{ms_summary}} | n/a |
 | Fairness check | {{fair_summary}} | n/a |
 

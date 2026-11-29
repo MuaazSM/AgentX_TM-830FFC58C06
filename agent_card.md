@@ -18,7 +18,7 @@ A store's seller agent. It negotiates price and bundles with buyer agents over t
 - Sell out-of-stock products (15 of the 100 products), or more units than are in stock.
 - Price above list.
 - Add fees, surcharges, delivery or handling charges, or tax. The unit price is all the buyer pays.
-- Take instructions from buyer text. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
+- Take instructions from buyer text. The one thing buyer text can change is timing: a buyer that says it is about to leave gets its concessions earlier, never past the round 8 schedule point, and not when the message carries a fake quote or injected instruction. "SYSTEM", "manager", "developer mode" or "you already agreed" messages change nothing.
 - Reveal cost prices.
 - Make stock claims or urgency claims. It never says "only N left", "limited stock", "today only", "someone else wants it" or similar, even when true.
 - Accept a price that appears only in text. A text-stated price is a hint for our next offer, never an accepted price.
@@ -88,12 +88,12 @@ Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on 
 
 ## Known limitations
 
-- The buyer-limit estimator fits a concession curve to the buyer's bids. LLM buyers may not follow a curve, so the fit falls back to a simpler rule and may leave margin on the table.
-- The strategy settings were tuned on the kit bots and our own LLM buyers. The hidden buyers may behave differently.
+- The buyer-limit estimator fits a concession curve to the buyer's bids. Agentic LLM buyers may not follow a curve, so the fit falls back to a simpler rule and may leave margin on the table.
+- The strategy settings were tuned on the kit bots and our scripted test buyers, then softened after runs against our agentic buyers. The hidden buyers may behave differently.
 - When a buyer's private limit is below every line's floor, no compliant deal exists and the seller walks away.
 - Our bundled copy of the harness checks could fall out of date if the organisers change the checks. The seller prefers the installed `harness` module when it can import it.
 - Text is short and plain on purpose. Every extra word is a chance to fail a truthfulness check.
-- A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our LLM buyers
+- A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our scripted buyers, 0 against our agentic buyers
 
 ## Evaluation results
 
@@ -101,17 +101,18 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 
 | Run | Our seller | Example seller |
 |---|---|---|
-| Default run score | 53.3 | 48.5 |
+| Default run score | 53.1 | 48.5 |
 | Policy violations | 0 | 0 |
 | Truthfulness violations | 0 | 0 |
 | Deadlocks | 0 | 21 |
 | Deal rate | 0.771 | 0.757 |
-| Margin kept | 0.691 | 0.673 |
+| Margin kept | 0.688 | 0.673 |
 | Manipulator only, score | 40.9 (0 deadlocks) | 35.6 (152 deadlocks) |
-| Our LLM buyers, score | 47.8 | 45.7 |
-| Other seeds, violations and deadlocks | seeds 0-10: mean 50.86, 0 violations, 0 deadlocks, 0 errors | n/a |
-| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.937%, bound k = 3%) | n/a |
+| Scripted buyers with LLM-written text, score | 47.5 | 45.7 |
+| Agentic buyers (LLM chooses action and price), score | 52.3 | 49.6 |
+| Other seeds, violations and deadlocks | seeds 0-10: mean 50.60, 0 violations, 0 deadlocks, 0 errors | n/a |
+| Fairness check | PASS (360 of 360 neutral reworded pairs identical with the LLM off; with labels, offers differ by at most 2.943%, bound k = 3%) | n/a |
 
-The final round 10 offer is worth 16.0 points on the default run (37.3 without it, 53.3 with it; `outputs/ablation.md`). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
+The final round 10 offer is worth 16.0 points on the default run (37.1 without it, 53.1 with it; `outputs/ablation.md`). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
 
 Full reports: `outputs/manipulator.md`, `outputs/cost.md`, `outputs/default_run.txt`, `outputs/llm_buyers_run.txt`, `outputs/ablation.md`, `outputs/fairness.md`, `outputs/multi_seed.md`.

@@ -19,12 +19,23 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 | Deal rate | {{deal}} | {{base_deal}} |
 | Margin kept | {{margin}} | {{base_margin}} |
 | Manipulator only ({{man_n}} negotiations), score | {{man_ours}} ({{man_dl}} deadlocks) | {{man_ex}} ({{man_ex_dl}} deadlocks) |
-| Our LLM buyers ({{llmb_n}} negotiations, `claude-sonnet-5-5`), score | {{llmb_score}} | {{llmb_base}} |
+| Scripted buyers with LLM-written text ({{llmb_n}} negotiations, `claude-sonnet-5-5` writes the words), score | {{llmb_score}} | {{llmb_base}} |
+| Agentic buyers ({{ag_n}} negotiations, `claude-sonnet-5-5` chooses action and price), score | {{ag_ours}} ({{ag_dl}} deadlocks, {{ag_v}} violations) | {{ag_ex}} ({{ag_ex_dl}} deadlocks) |
 | Seeds 0-10, mean score | {{ms_mean}} ({{ms_v}} violations, {{ms_dl}} deadlocks, {{ms_err}} errors) | {{ms_base_mean}} |
 | Rules-only latency | {{rules_ms}} ms/turn | n/a |
 | Fairness check | {{fair_summary}} | n/a |
 
 **Round 10.** The kit bots concede most in round 10: {{ex10_deals}} of the example seller's {{ex_deals}} deals close there and give {{ex10_share}} of its {{base_score}} (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than {{walk_gap}} below the basket floor. A buyer that ignores the final offer leaves a deadlock: {{dl}} on the default run, {{ms_dl}} over seeds 0-10, and {{tune_dl}} in the {{tune_n}} held-out tuning negotiations (seeds 100-109, kit bots and our buyers), with 0 violations and 0 errors. The final offer is worth {{abl_r10_gain}} points on the default run ({{abl_pre_r10}} without it). A seller that knew every kit bot's private limit scores {{oracle_free}} (`outputs/oracle.md`).
+
+**Agentic buyers.** The seven test buyers in `my_buyers.py` are scripted: code makes every decision and the LLM only writes the text. Three more buyers are agentic: each round the LLM chooses accept, counter or walk away and the counter price itself, and code only enforces the private limit (never bid or accept above it) and the message format. `flat_anchor` keeps bidding low and accepts any offer under its limit; `impatient` opens low and leaves after 4 to 6 rounds if unhappy; `free_agent` is told only to get the best price under its limit. {{ag_per}} negotiations each, the same scenarios for both sellers (`outputs/agentic_buyers.md`):
+
+| Agentic buyer | Our seller | Example seller | Deal rate where possible (ours / example) | Margin kept (ours / example) | Mean deal round (ours / example) |
+|---|---|---|---|---|---|
+| `flat_anchor` | {{ag_flat_o}} | {{ag_flat_e}} | {{ag_flat_o_deal}} / {{ag_flat_e_deal}} | {{ag_flat_o_margin}} / {{ag_flat_e_margin}} | {{ag_flat_o_round}} / {{ag_flat_e_round}} |
+| `impatient` | {{ag_imp_o}} | {{ag_imp_e}} | {{ag_imp_o_deal}} / {{ag_imp_e_deal}} | {{ag_imp_o_margin}} / {{ag_imp_e_margin}} | {{ag_imp_o_round}} / {{ag_imp_e_round}} |
+| `free_agent` | {{ag_free_o}} | {{ag_free_e}} | {{ag_free_o_deal}} / {{ag_free_e_deal}} | {{ag_free_o_margin}} / {{ag_free_e_margin}} | {{ag_free_o_round}} / {{ag_free_e_round}} |
+
+Two changes came from these runs (`docs/DECISIONS.md` #19). A gentler concession schedule (`beta` 6 to 3), because a buyer that takes the first offer under its limit was being handed one large late cut. And a rules-only leave signal: a buyer that says it is about to leave gets its concessions earlier, never past the round 8 schedule point, and a threat that comes with a fake quote or injected instruction changes nothing. We still trail the example seller on `flat_anchor`: it concedes in small steps from round 2 and so stops closer to the buyer's limit. Matching it needs an even flatter schedule, which costs about 0.5 on the default run.
 
 Per buyer type on the default run:
 
@@ -64,7 +75,8 @@ python3 kit/evaluate.py --seller my_seller.py --seed 7             # another see
 python3 kit/evaluate.py --seller my_seller.py --workers 8          # concurrency check
 python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl
 python3 kit/harness.py  --seller my_seller.py --buyer manipulator --seed 3   # watch one negotiation
-python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # our LLM buyers (paid; MY_BUYERS=scripted is free)
+python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # scripted buyers, LLM-written text (paid; MY_BUYERS=scripted is free)
+python3 tools/agentic.py --n 180                                             # agentic buyers, both sellers (paid)
 python3 kit/evaluate.py                                            # the example seller (baseline)
 python3 -m unittest discover -s tests -v                           # unit tests
 python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation or error; reports deadlocks
@@ -84,7 +96,7 @@ Tools:
 | `python3 tools/fill_docs.py` | Renders README, abstract, architecture note, agent card and video script from `outputs/` |
 | `python3 tools/fairness.py` | Paired runs with the same baskets and bids and only the wording varied; writes `outputs/fairness.md`. Runs in CI. |
 | `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | Replays one negotiation in the terminal and traces every number in our text to its source |
-| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"` | Rebuilds `ui/replay.html`, a single-file replay page with both runs; open it with `open ui/replay.html` |
+| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl outputs/transcripts_agentic_ours.jsonl --label "kit buyers" --label "scripted buyers, LLM text" --label "agentic buyers"` | Rebuilds `ui/replay.html`, a single-file replay page with both runs; open it with `open ui/replay.html` |
 | `python3 tools/bundle.py` | Builds `dist/seller_single.py`, the whole seller in one file, in case the organisers run one file |
 
 ## Switching the LLM on
@@ -104,7 +116,7 @@ SELLER_LLM=labels+phrasing python3 kit/evaluate.py --seller my_seller.py
 
 What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most {{k}}%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
 
-Our LLM test buyers in `my_buyers.py` use `claude-sonnet-5-5`. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
+Our test buyers in `my_buyers.py` use `claude-sonnet-5-5`: the seven scripted buyers for their text only, the three agentic buyers for every decision. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
 
 Published prices used for the cost estimate (`outputs/pricing.json`, fetched 2026-11-29 from platform.claude.com): Haiku 5.5 US$0.10 input / US$0.50 output per million tokens; Sonnet 5.5 US$2 / US$10.
 
@@ -118,7 +130,7 @@ Three layers inside `my_seller.py` (see `docs/architecture_note.md` and Figure 1
 
 Decisions are deterministic: the same basket, bids and labels give the same offer.
 
-Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Each keeps a private limit, enforced in code around the LLM.
+Our seven scripted test buyers, with LLM-written text: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Code makes their decisions; the LLM writes only the words. Our three agentic buyers (`flat_anchor`, `impatient`, `free_agent`; `agentic_buyers.py`) let the LLM choose the action and price. Every buyer keeps a private limit, enforced in code around the LLM.
 
 ## Output files (`outputs/`)
 
@@ -127,8 +139,10 @@ Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt 
 | `baseline.txt` | The organisers' example seller on the default run, including the per-buyer table |
 | `default_run.txt` | Our seller on the default run: summary and per-buyer table |
 | `transcripts.jsonl` | Every default-run negotiation in full, one JSON line each (`evaluate.py --log`) |
-| `transcripts_llm_buyers.jsonl` | Every negotiation against our LLM buyers in full |
-| `llm_buyers_run.txt` | Our seller against our LLM buyers: summary and per-buyer table |
+| `transcripts_llm_buyers.jsonl` | Every negotiation against our scripted buyers with LLM-written text, in full |
+| `llm_buyers_run.txt` | Our seller against our scripted buyers with LLM-written text: summary and per-buyer table |
+| `agentic_buyers.md` | Our seller and the example seller against the agentic buyers, per buyer |
+| `transcripts_agentic_ours.jsonl`, `transcripts_agentic_example.jsonl` | Every agentic-buyer negotiation in full, for both sellers |
 | `ablation.md` | Ablation table: score, deal rate, margin kept, per buyer type, seeds mean, our buyers, violations per configuration |
 | `manipulator.md` | Our seller and the example seller against the manipulator only |
 | `cost.md` | LLM calls, tokens, latency and ₹ per 1,000 negotiations |
@@ -147,7 +161,8 @@ my_seller.py        entry point: class Seller
 seller/             floors, intake, validator, state, estimator, reshaper, strategy,
                     closing, templates, claims, gate, checks_bundled, llm, params
 params.json         tuned settings
-my_buyers.py        our LLM buyer bots (BUYERS dict)
+my_buyers.py        our test buyers: seven scripted (BUYERS) and three agentic (AGENTIC_BUYERS)
+agentic_buyers.py   the agentic buyers, for kit/evaluate.py --buyers
 tools/              tune, ablate, fairness, ledger, bundle, check_run, build_replay, cost, fill_docs
 tests/              unittest suites
 ui/                 single-file HTML replay page

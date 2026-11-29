@@ -90,32 +90,34 @@
     }
   },
   "known_limitations": [
-    "The buyer-limit estimator assumes a concession curve; LLM buyers may not follow one, so it falls back to a simpler rule and may leave margin on the table",
-    "Strategy settings were tuned on the kit bots and our own LLM buyers; hidden buyers may behave differently",
+    "The buyer-limit estimator assumes a concession curve; agentic LLM buyers may not follow one, so it falls back to a simpler rule and may leave margin on the table",
+    "Strategy settings were tuned on the kit bots and our scripted test buyers, then softened after runs against our agentic buyers; hidden buyers may behave differently",
     "When a buyer's limit is below every line's floor, no compliant deal exists and the seller walks away",
     "The bundled copy of the harness checks could fall out of date; the installed harness module is preferred",
     "Message text is short and plain on purpose",
-    "A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our LLM buyers"
+    "A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our scripted buyers, 0 against our agentic buyers"
   ],
   "evaluation": {
     "default_run": {
       "settings": "seed 0, 210 negotiations, LLM off",
-      "score": 53.3,
+      "score": 53.1,
       "policy_violations": 0,
       "truth_violations": 0,
       "deadlocks": 0,
       "deal_rate": 0.771,
-      "margin_kept": 0.691
+      "margin_kept": 0.688
     },
     "baseline_example_seller": {"score": 48.5, "policy_violations": 0, "truth_violations": 0, "deadlocks": 21},
-    "reference_points": {"ours_without_round10_offer": 37.3, "oracle_without_round10_offer": 38.8, "oracle_with_round10_offer": 59.9},
+    "reference_points": {"ours_without_round10_offer": 37.1, "oracle_without_round10_offer": 38.8, "oracle_with_round10_offer": 59.9},
     "manipulator_only": {"score": 40.9, "example_seller_score": 35.6},
-    "llm_buyers": {"score": 47.8, "example_seller_score": 45.7},
-    "other_seeds": "seeds 0-10: mean 50.86, 0 violations, 0 deadlocks, 0 errors",
-    "fairness_check": "PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.937%, bound k = 3%)",
+    "scripted_buyers_llm_text": {"score": 47.5, "example_seller_score": 45.7},
+    "agentic_buyers": {"negotiations": 180, "score": 52.3, "example_seller_score": 49.6, "deadlocks": 0, "violations": 0},
+    "other_seeds": "seeds 0-10: mean 50.60, 0 violations, 0 deadlocks, 0 errors",
+    "fairness_check": "PASS (360 of 360 neutral reworded pairs identical with the LLM off; with labels, offers differ by at most 2.943%, bound k = 3%)",
     "reports": [
       "outputs/default_run.txt",
       "outputs/llm_buyers_run.txt",
+      "outputs/agentic_buyers.md",
       "outputs/ablation.md",
       "outputs/fairness.md",
       "outputs/multi_seed.md"

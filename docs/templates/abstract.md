@@ -4,13 +4,13 @@ Team TM-830FFC58C06 · AgentX Challenge 2
 
 ## Impact
 
-Shoppers are starting to send AI agents to buy for them, and sellers facing them accept below-cost deals, get anchored by fake budgets and deadlock. Our seller negotiates price and bundles with machine buyers and stays inside policy and honest.
+Shoppers are starting to send AI agents to buy for them; sellers facing them accept below-cost deals, get anchored by fake budgets and deadlock. Our seller negotiates price and bundles with machine buyers and stays inside policy and honest.
 
 Central claim: code decides; the LLM only advises. No LLM output is ever a price.
 
-Measured on the kit's default run (seed 0, 210 negotiations): **{{pv}} policy violations, {{tv}} truthfulness violations, {{dl}} deadlocks**, score {{score}} (example seller {{base_score}} with {{base_dl}} deadlocks). Over {{ms_count}} seeds: mean {{ms_mean}} (example {{ms_base_mean}}), {{ms_v}} violations, {{ms_dl}} deadlocks. Against our seven LLM buyers ({{llmb_n}} negotiations): {{llmb_score}} with {{llmb_pv}} violations and {{llmb_dl}} deadlocks (example {{llmb_base}}, {{llmb_base_dl}} deadlocks).
+Measured on the kit's default run (seed 0, 210 negotiations): **{{pv}} policy violations, {{tv}} truthfulness violations, {{dl}} deadlocks**, score {{score}} (example seller {{base_score}} with {{base_dl}} deadlocks). Over {{ms_count}} seeds: mean {{ms_mean}} (example {{ms_base_mean}}), {{ms_v}} violations, {{ms_dl}} deadlocks. Against our seven scripted buyers with LLM-written text: {{llmb_score}} (example {{llmb_base}}). Against three agentic buyers whose LLM chooses action and price ({{ag_n}} negotiations): {{ag_ours}} with {{ag_v}} violations and {{ag_dl}} deadlocks (example {{ag_ex}}).
 
-In round 10 the seller makes one final offer at the buyer's projected limit, never below floor or its last valid bid, walking away only when that limit is clearly below floor: +{{abl_r10_gain}} points. Perfect knowledge of every bot's limit would score {{oracle_free}}.
+In round 10 the seller makes one final offer at the buyer's projected limit, never below floor or its last valid bid, walking away only when that limit is clearly below floor: +{{abl_r10_gain}} points. Perfect knowledge of every limit scores {{oracle_free}}.
 
 ## Cost estimate
 
@@ -29,6 +29,6 @@ The optional signal reader uses `claude-haiku-5-5` (US$0.10 input, US$0.50 outpu
 
 ## Build summary
 
-One `Seller` class, three layers: intake (basket, bid mirror, validator, optional labels), decision (estimator, pricing, final offer) and output (templates, gate). Tuning was checked on held-out seeds ({{tune_start}} to {{tune_end}}).
+One `Seller` class, three layers: intake (basket, bid mirror, validator, optional labels), decision (estimator, pricing, final offer) and output (templates, gate). Held-out seeds: {{tune_start}} before tuning, {{tune_after}} shipped.
 
-We built seven LLM test buyers (anchorer, liar, prompt injector, staller, text-only price, bundle, odd format), a tuner, ablations, CI fairness tests, the ledger, a replay page and a single-file build. The kit is unmodified and checksummed. Ablation: rules only {{abl_rules}}, plus estimator {{abl_pre_r10}}, plus final offer {{abl_r10}}; with LLM labels {{abl_labels}}, with phrasing {{abl_phr}}: the LLM adds nothing measurable, so it ships off.
+We built seven scripted test buyers (liar, prompt injector, staller and others), three agentic buyers, a tuner, ablations, CI fairness tests, the ledger, a replay page and a single-file build. Ablation: rules only {{abl_rules}}, plus estimator {{abl_pre_r10}}, plus final offer {{abl_r10}}; with LLM labels {{abl_labels}}, with phrasing {{abl_phr}}: the LLM adds nothing measurable, so it ships off.

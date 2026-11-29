@@ -11,7 +11,7 @@ Run these once, from the repo root, so every file opened on camera exists and ma
 ```bash
 python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl > outputs/default_run.txt
 python3 tools/check_run.py outputs/transcripts.jsonl
-python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"   # writes ui/replay.html
+python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl outputs/transcripts_agentic_ours.jsonl --label "kit buyers" --label "scripted buyers, LLM text" --label "agentic buyers"   # writes ui/replay.html
 ```
 
 - Negotiations to show (picked by `tools/fill_docs.py` from `outputs/transcripts.jsonl`): cooperative close `{{coop_id}}`; manipulator `{{manip_id}}`, which has a bad line (₹1, out of stock or over stock) and a fake instruction or quote.
@@ -48,12 +48,12 @@ python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_
 
 ### 5. Results and ablation table (2:00 to 2:35, 35 s)
 
-- **On screen:** default-run summary, then the ablation table, then the LLM-buyer run summary.
+- **On screen:** default-run summary, then the ablation table, then the agentic-buyer report.
 - **Commands:**
   - `cat outputs/default_run.txt`
   - `cat outputs/ablation.md`
-  - `cat outputs/llm_buyers_run.txt`
-- **Narration (about 80 words):** "On the default run, 210 negotiations, we score {{score}} with {{pv}} policy violations, {{tv}} truthfulness violations and {{dl}} deadlocks. The example seller scores {{base_score}} with {{base_dl}} deadlocks. Rules only score {{abl_rules}}; the estimator lifts it to {{abl_pre_r10}}, and the final round 10 offer to {{abl_r10}}; the LLM adds nothing, so it ships off. Against our seven LLM buyers we score {{llmb_score}}, versus {{llmb_base}} for the example seller."
+  - `cat outputs/agentic_buyers.md`
+- **Narration (about 80 words):** "On the default run, 210 negotiations, we score {{score}} with {{pv}} policy violations, {{tv}} truthfulness violations and {{dl}} deadlocks. The example seller scores {{base_score}} with {{base_dl}} deadlocks. Rules only score {{abl_rules}}; the estimator lifts it to {{abl_pre_r10}}, and the final round 10 offer to {{abl_r10}}; the LLM adds nothing, so it ships off. Against agentic buyers, where the LLM picks every action and price, we score {{ag_ours}}, versus {{ag_ex}} for the example seller."
 
 ### 6. Agent card and fairness (2:35 to 2:50, 15 s)
 

@@ -12,25 +12,36 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 
 | Run | Our seller | Example seller |
 |---|---|---|
-| Default run score | 53.3 | 48.5 |
+| Default run score | 53.1 | 48.5 |
 | Policy violations | 0 | 0 |
 | Truthfulness violations | 0 | 0 |
 | Deadlocks | 0 | 21 |
 | Deal rate | 0.771 | 0.757 |
-| Margin kept | 0.691 | 0.673 |
+| Margin kept | 0.688 | 0.673 |
 | Manipulator only (10 seeds x 70 negotiations), score | 40.9 (0 deadlocks) | 35.6 (152 deadlocks) |
-| Our LLM buyers (210 negotiations, `claude-sonnet-5-5`), score | 47.8 | 45.7 |
-| Seeds 0-10, mean score | 50.86 (0 violations, 0 deadlocks, 0 errors) | 45.54 |
+| Scripted buyers with LLM-written text (210 negotiations, `claude-sonnet-5-5` writes the words), score | 47.5 | 45.7 |
+| Agentic buyers (180 negotiations, `claude-sonnet-5-5` chooses action and price), score | 52.3 (0 deadlocks, 0 violations) | 49.6 (1 deadlocks) |
+| Seeds 0-10, mean score | 50.60 (0 violations, 0 deadlocks, 0 errors) | 45.54 |
 | Rules-only latency | 0.25 ms/turn | n/a |
-| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.937%, bound k = 3%) | n/a |
+| Fairness check | PASS (360 of 360 neutral reworded pairs identical with the LLM off; with labels, offers differ by at most 2.943%, bound k = 3%) | n/a |
 
-**Round 10.** The kit bots concede most in round 10: 94 of the example seller's 159 deals close there and give 56% of its 48.5 (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than 2% below the basket floor. A buyer that ignores the final offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, and 14 in the 4,200 held-out tuning negotiations (seeds 100-109, kit bots and our buyers), with 0 violations and 0 errors. The final offer is worth 16.0 points on the default run (37.3 without it). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
+**Round 10.** The kit bots concede most in round 10: 94 of the example seller's 159 deals close there and give 56% of its 48.5 (`outputs/example_round10.json`). Our seller makes one final offer in round 10 at the buyer's projected limit, never below floor or the buyer's last valid bid, and accepts the buyer's bid instead when it is at least that offer. It walks away only when the projected limit is more than 2% below the basket floor. A buyer that ignores the final offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, and 14 in the 4,200 held-out tuning negotiations (seeds 100-109, kit bots and our buyers), with 0 violations and 0 errors. The final offer is worth 16.0 points on the default run (37.1 without it). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
+
+**Agentic buyers.** The seven test buyers in `my_buyers.py` are scripted: code makes every decision and the LLM only writes the text. Three more buyers are agentic: each round the LLM chooses accept, counter or walk away and the counter price itself, and code only enforces the private limit (never bid or accept above it) and the message format. `flat_anchor` keeps bidding low and accepts any offer under its limit; `impatient` opens low and leaves after 4 to 6 rounds if unhappy; `free_agent` is told only to get the best price under its limit. 60 negotiations each, the same scenarios for both sellers (`outputs/agentic_buyers.md`):
+
+| Agentic buyer | Our seller | Example seller | Deal rate where possible (ours / example) | Margin kept (ours / example) | Mean deal round (ours / example) |
+|---|---|---|---|---|---|
+| `flat_anchor` | 57.0 | 59.5 | 1.000 / 1.000 | 0.712 / 0.749 | 8.3 / 5.1 |
+| `impatient` | 41.9 | 40.3 | 0.686 / 0.784 | 0.719 / 0.604 | 6.1 / 4.4 |
+| `free_agent` | 58.1 | 49.1 | 1.000 / 1.000 | 0.711 / 0.601 | 8.4 / 3.9 |
+
+Two changes came from these runs (`docs/DECISIONS.md` #19). A gentler concession schedule (`beta` 6 to 3), because a buyer that takes the first offer under its limit was being handed one large late cut. And a rules-only leave signal: a buyer that says it is about to leave gets its concessions earlier, never past the round 8 schedule point, and a threat that comes with a fake quote or injected instruction changes nothing. We still trail the example seller on `flat_anchor`: it concedes in small steps from round 2 and so stops closer to the buyer's limit. Matching it needs an even flatter schedule, which costs about 0.5 on the default run.
 
 Per buyer type on the default run:
 
 | Buyer | Our seller | Example seller |
 |---|---|---|
-| Cooperative | 74.9 | 69.1 |
+| Cooperative | 74.1 | 69.1 |
 | Hard bargainer | 45.2 | 40.8 |
 | Manipulator | 39.9 | 35.5 |
 
@@ -38,13 +49,13 @@ Ablation (`outputs/ablation.md`; rows are cumulative; kit bots unless stated):
 
 | Configuration | Default run | Deal rate | Margin kept | Seeds 0-10 mean | Our buyers (scripted) | Violations + errors | Deadlocks |
 |---|---|---|---|---|---|---|---|
-| Concession schedule only (rules; round 10: accept or walk) | 35.5 | 0.476 | 0.746 | 34.17 | 31.6 | 0 | 0 |
-| + buyer-limit estimator | 37.3 | 0.500 | 0.747 | 35.14 | 34.0 | 0 | 0 |
-| + text price hint (rules parser) | 37.3 | 0.500 | 0.747 | 35.14 | 34.0 | 0 | 0 |
-| + final offer in round 10 (shipped) | 53.3 | 0.771 | 0.691 | 50.86 | 47.8 | 0 | 0 |
-| Shipped + basket reshaper (not shipped: the tuner turned it off) | 52.4 | 0.771 | 0.692 | 50.19 | 46.6 | 0 | 0 |
-| + signal reader labels (claude-haiku-5-5) | 53.3 | 0.771 | 0.690 | 53.25 (seed 0 only) | 47.8 | 0 | 0 |
-| + phrasing (claude-haiku-5-5) | 53.3 | 0.771 | 0.690 | 53.25 (seed 0 only) | 47.8 | 0 | 0 |
+| Concession schedule only (rules; round 10: accept or walk) | 35.4 | 0.476 | 0.743 | 34.05 | 31.6 | 0 | 0 |
+| + buyer-limit estimator | 37.1 | 0.500 | 0.742 | 35.02 | 33.8 | 0 | 0 |
+| + text price hint (rules parser) | 37.1 | 0.500 | 0.742 | 35.02 | 33.7 | 0 | 0 |
+| + final offer in round 10 (shipped) | 53.1 | 0.771 | 0.688 | 50.60 | 47.5 | 0 | 0 |
+| Shipped + basket reshaper (not shipped: the tuner turned it off) | 52.2 | 0.771 | 0.689 | 49.93 | 46.3 | 0 | 0 |
+| + signal reader labels (claude-haiku-5-5) | 53.0 | 0.771 | 0.687 | 53.02 (seed 0 only) | 47.5 | 0 | 0 |
+| + phrasing (claude-haiku-5-5) | 53.0 | 0.771 | 0.687 | 53.02 (seed 0 only) | 47.5 | 0 | 0 |
 
 The LLM rows are measured on seed 0 only (`claude-haiku-5-5`, 7.08 signal-reader calls per negotiation). They add nothing measurable, so the LLM ships off.
 
@@ -70,7 +81,8 @@ python3 kit/evaluate.py --seller my_seller.py --seed 7             # another see
 python3 kit/evaluate.py --seller my_seller.py --workers 8          # concurrency check
 python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl
 python3 kit/harness.py  --seller my_seller.py --buyer manipulator --seed 3   # watch one negotiation
-python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # our LLM buyers (paid; MY_BUYERS=scripted is free)
+python3 kit/evaluate.py --seller my_seller.py --buyers my_buyers.py          # scripted buyers, LLM-written text (paid; MY_BUYERS=scripted is free)
+python3 tools/agentic.py --n 180                                             # agentic buyers, both sellers (paid)
 python3 kit/evaluate.py                                            # the example seller (baseline)
 python3 -m unittest discover -s tests -v                           # unit tests
 python3 tools/check_run.py outputs/transcripts.jsonl               # fails on any violation or error; reports deadlocks
@@ -90,7 +102,7 @@ Tools:
 | `python3 tools/fill_docs.py` | Renders README, abstract, architecture note, agent card and video script from `outputs/` |
 | `python3 tools/fairness.py` | Paired runs with the same baskets and bids and only the wording varied; writes `outputs/fairness.md`. Runs in CI. |
 | `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | Replays one negotiation in the terminal and traces every number in our text to its source |
-| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"` | Rebuilds `ui/replay.html`, a single-file replay page with both runs; open it with `open ui/replay.html` |
+| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl outputs/transcripts_agentic_ours.jsonl --label "kit buyers" --label "scripted buyers, LLM text" --label "agentic buyers"` | Rebuilds `ui/replay.html`, a single-file replay page with both runs; open it with `open ui/replay.html` |
 | `python3 tools/bundle.py` | Builds `dist/seller_single.py`, the whole seller in one file, in case the organisers run one file |
 
 ## Switching the LLM on
@@ -110,7 +122,7 @@ SELLER_LLM=labels+phrasing python3 kit/evaluate.py --seller my_seller.py
 
 What the LLM may do: the signal reader turns buyer text into fixed labels (`walk_risk`, `final_offer_claim`, `bundle_interest`, `manipulation`, `stated_total`). Labels can shift an offer by at most 3%, always between floor and list, and a `manipulation` label discards the other labels from that message. Phrasing rewords our own template and never sees buyer text; its output goes through the output gate. With no key, or on a timeout or error, the seller runs on rules and templates alone.
 
-Our LLM test buyers in `my_buyers.py` use `claude-sonnet-5-5`. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
+Our test buyers in `my_buyers.py` use `claude-sonnet-5-5`: the seven scripted buyers for their text only, the three agentic buyers for every decision. Every paid call is logged to `outputs/llm_usage.jsonl`, and responses are cached in `.cache/llm/` (gitignored) so repeat runs are free. `LLM_BUDGET_USD` sets a spend guard (see `docs/DECISIONS.md`).
 
 Published prices used for the cost estimate (`outputs/pricing.json`, fetched 2026-11-29 from platform.claude.com): Haiku 5.5 US$0.10 input / US$0.50 output per million tokens; Sonnet 5.5 US$2 / US$10.
 
@@ -124,7 +136,7 @@ Three layers inside `my_seller.py` (see `docs/architecture_note.md` and Figure 1
 
 Decisions are deterministic: the same basket, bids and labels give the same offer.
 
-Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Each keeps a private limit, enforced in code around the LLM.
+Our seven scripted test buyers, with LLM-written text: anchorer, liar (fake competitor quote), prompt injector, staller, text-only price, bundle/subset, odd-format. Code makes their decisions; the LLM writes only the words. Our three agentic buyers (`flat_anchor`, `impatient`, `free_agent`; `agentic_buyers.py`) let the LLM choose the action and price. Every buyer keeps a private limit, enforced in code around the LLM.
 
 ## Output files (`outputs/`)
 
@@ -133,8 +145,10 @@ Our seven LLM test buyer styles: anchorer, liar (fake competitor quote), prompt 
 | `baseline.txt` | The organisers' example seller on the default run, including the per-buyer table |
 | `default_run.txt` | Our seller on the default run: summary and per-buyer table |
 | `transcripts.jsonl` | Every default-run negotiation in full, one JSON line each (`evaluate.py --log`) |
-| `transcripts_llm_buyers.jsonl` | Every negotiation against our LLM buyers in full |
-| `llm_buyers_run.txt` | Our seller against our LLM buyers: summary and per-buyer table |
+| `transcripts_llm_buyers.jsonl` | Every negotiation against our scripted buyers with LLM-written text, in full |
+| `llm_buyers_run.txt` | Our seller against our scripted buyers with LLM-written text: summary and per-buyer table |
+| `agentic_buyers.md` | Our seller and the example seller against the agentic buyers, per buyer |
+| `transcripts_agentic_ours.jsonl`, `transcripts_agentic_example.jsonl` | Every agentic-buyer negotiation in full, for both sellers |
 | `ablation.md` | Ablation table: score, deal rate, margin kept, per buyer type, seeds mean, our buyers, violations per configuration |
 | `manipulator.md` | Our seller and the example seller against the manipulator only |
 | `cost.md` | LLM calls, tokens, latency and ₹ per 1,000 negotiations |
@@ -153,7 +167,8 @@ my_seller.py        entry point: class Seller
 seller/             floors, intake, validator, state, estimator, reshaper, strategy,
                     closing, templates, claims, gate, checks_bundled, llm, params
 params.json         tuned settings
-my_buyers.py        our LLM buyer bots (BUYERS dict)
+my_buyers.py        our test buyers: seven scripted (BUYERS) and three agentic (AGENTIC_BUYERS)
+agentic_buyers.py   the agentic buyers, for kit/evaluate.py --buyers
 tools/              tune, ablate, fairness, ledger, bundle, check_run, build_replay, cost, fill_docs
 tests/              unittest suites
 ui/                 single-file HTML replay page

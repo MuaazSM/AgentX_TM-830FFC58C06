@@ -83,6 +83,8 @@ def values():
     man = json.loads((OUT / "manipulator.json").read_text())
     abl = json.loads((OUT / "ablation.json").read_text())
     fair = json.loads((OUT / "fairness.json").read_text())
+    ag = json.loads((OUT / "agentic_buyers.json").read_text())
+    ag_runs = {r["label"]: r for r in ag["runs"]}
     cost = json.loads((OUT / "cost.json").read_text())
     params = json.loads((ROOT / "params.json").read_text())
     from seller.params import DEFAULTS
@@ -120,8 +122,10 @@ def values():
         "abl_r10_mean": num(r10["mean"], "{:.2f}"), "ablation_rows": "\n".join(rows),
         "fair_pairs": fair["off"]["pairs"], "fair_short": "PASS" if fair["passed"] else "FAIL",
         "fair_summary": ("PASS" if fair["passed"] else "FAIL") + f" ({fair['off']['identical']} of {fair['off']['pairs']} "
-                        f"reworded pairs identical with the LLM off; with labels, offers differ by at most {fair['mocked']['max_offer_difference_percent']}%, "
+                        f"neutral reworded pairs identical with the LLM off; with labels, offers differ by at most {fair['mocked']['max_offer_difference_percent']}%, "
                         f"bound k = {k:g}%)",
+        "fair_leave": f"{fair['leave']['lower_lowest_offer']} of {fair['leave']['pairs']}",
+        "fair_leave_gap": f"{fair['leave']['largest_gap_percent']:.1f}%",
         "k": num(k, "{:g}"), "calls": num(cost["label_calls_per_negotiation"], "{:.2f}"),
         "inr_labels": num(cost["inr_per_1000_labels"], "{:.2f}"), "rate": num(cost["usd_to_inr"], "{:.2f}"),
         "rate_date": cost["rate_date"][5:16], "llm_p95": num(cost["llm_p95_ms"], "{:.0f}"),
@@ -129,9 +133,26 @@ def values():
         "oracle_rule": o_rule, "oracle_free": o_free,
         "tune_dl": params["holdout"].get("deadlocks", 0), "tune_n": f"{2 * 210 * len(range(100, 110)):,}",
         "tune_start": num(params["holdout"]["start_kit"], "{:.2f}"), "tune_end": num(params["holdout"]["kit"], "{:.2f}"),
-        "limitation": f"A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: {int(d['dl'][0])} on the default run, {ms['deadlocks']} over seeds {ms['seeds']}, {int(llmb['dl'][0])} against our LLM buyers",
+        "tune_after": num(params["changed_after_tuning"]["holdout"]["kit"], "{:.2f}"),
+        "tune_after_ours": num(params["changed_after_tuning"]["holdout"]["our_buyers"], "{:.2f}"),
+        "tune_end_ours": num(params["holdout"]["our_buyers"], "{:.2f}"),
+        "limitation": f"A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: {int(d['dl'][0])} on the default run, {ms['deadlocks']} over seeds {ms['seeds']}, {int(llmb['dl'][0])} against our scripted buyers, {ag_runs['ours']['summary']['deadlocks']} against our agentic buyers",
+        "ag_n": ag["n"], "ag_per": ag["n"] // 3, "ag_ours": num(ag_runs["ours"]["summary"]["score"]),
+        "ag_ex": num(ag_runs["example"]["summary"]["score"]), "ag_dl": ag_runs["ours"]["summary"]["deadlocks"],
+        "ag_ex_dl": ag_runs["example"]["summary"]["deadlocks"],
+        "ag_v": ag_runs["ours"]["summary"]["policy"] + ag_runs["ours"]["summary"]["truth"],
+        "ag_usd": num(ag["total_spend_usd"], "{:.2f}"),
         "repo_url": REPO, "repo_dir": REPO.rsplit("/", 1)[1],
     }
+    for name, short in (("flat_anchor", "flat"), ("impatient", "imp"), ("free_agent", "free")):
+        for lab in ("ours", "example"):
+            b = ag_runs[lab]["by"][name]
+            tag = "o" if lab == "ours" else "e"
+            v[f"ag_{short}_{tag}"] = num(b["score"])
+            v[f"ag_{short}_{tag}_deal"] = num(b["deal_rate_feasible"], "{:.3f}")
+            v[f"ag_{short}_{tag}_margin"] = num(b["margin_kept"], "{:.3f}")
+            v[f"ag_{short}_{tag}_round"] = num(b["deal_round_mean"], "{:.1f}")
+            v[f"ag_{short}_{tag}_walk"] = b["buyer_walked"]
     ex10 = json.loads((OUT / "example_round10.json").read_text())
     v.update(ex10_deals=ex10["deals_in_round_10"], ex_deals=ex10["deals"],
              ex10_share=f"{100 * ex10['share_of_score_from_round_10_deals']:.0f}%")
