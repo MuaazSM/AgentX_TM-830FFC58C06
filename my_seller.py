@@ -2,10 +2,12 @@
 
     python3 kit/evaluate.py --seller my_seller.py
 
-Code decides every price; nothing a buyer writes can set one. See README.md and docs/.
+Code decides every price; nothing a buyer writes can set one. Every reply passes the output gate.
+See README.md and docs/.
 """
 from seller import floors as _floors
-from seller import intake, params as _params, validator
+from seller import gate, intake, params as _params, templates, validator
+from seller.claims import Claims
 from seller.state import NegotiationState
 
 
@@ -13,44 +15,59 @@ class Seller:
     def __init__(self, store, policy):
         self.store = store if isinstance(store, dict) else {}
         self.policy = policy if isinstance(policy, dict) else {}
-        self.max_rounds = int(self.policy.get("max_rounds", 10) or 10)
+        try:
+            self.max_rounds = int(self.policy.get("max_rounds", 10) or 10)
+        except (TypeError, ValueError):
+            self.max_rounds = 10
         self.floors = _floors.build_floors(self.store, self.policy)
         self.params = _params.load()
-        self.state = NegotiationState()
+        self.start(None)
 
     def start(self, negotiation_id):
         self.state = NegotiationState(negotiation_id)
+        self.claims = Claims(self.store, self.policy)
 
     def respond(self, message):
         try:
-            return self._respond(message)
+            self.claims.add_buyer_message(message)
         except Exception:
-            try:
-                return self._safe_reply(message)
-            except Exception:
-                return {"type": "walk_away", "text": ""}
+            pass
+        try:
+            reply, texts = self._decide(message)
+        except Exception:
+            reply, texts = self._safe_decision(message)
+        try:
+            msg, record = gate.finalize(reply, texts, store=self.store, policy=self.policy, claims=self.claims,
+                                        basket=self.state.basket, floors=self.floors, last_bid=self.state.last_bid,
+                                        round_no=self.state.round, max_rounds=self.max_rounds)
+        except Exception:
+            return self._last_resort()
+        if msg["type"] == "offer":
+            self.state.last_offer = [dict(i) for i in msg["items"]]
+            self.state.last_offer_total = validator.total(msg["items"])
+            self.state.offers.append(self.state.last_offer_total)
+        self.state.debug.append(dict(record, round=self.state.round, sent=msg["type"]))
+        return msg
 
-    # ------------------------------------------------------------ turn
+    # ------------------------------------------------------------ decision
 
-    def _respond(self, message):
+    def _decide(self, message):
         st = self.state
         mtype, items, rnd, text = intake.read_message(message)
         st.round = rnd if rnd is not None else st.round + 1
         if st.basket is None and items:
-            st.basket = intake.build_basket(items, self.store)
-            st.basket = [(s, q) for s, q in st.basket if s in self.floors]
+            st.basket = [(s, q) for s, q in intake.build_basket(items, self.store) if s in self.floors]
             if not st.basket:
-                return {"type": "walk_away", "text": "Sorry, I can't supply that order."}
+                return {"type": "walk_away"}, [templates.NOTHING_SELLABLE]
         self._track_bid(message)
         if st.round >= self.max_rounds:
             if st.last_bid is not None and not validator.bid_problems(st.last_bid, st.basket, self.store, self.floors):
-                return {"type": "accept", "text": ""}
-            return {"type": "walk_away", "text": ""}
+                return {"type": "accept"}, [templates.accept(validator.total(st.last_bid))]
+            return {"type": "walk_away"}, [templates.WALK_AWAY]
         if not st.basket:
-            return {"type": "message", "text": "Which products and quantities would you like?"}
+            return {"type": "message"}, [templates.ASK_ITEMS]
         offer = [{"sku": s, "qty": q, "unit_price": self.store[s]["price"]} for s, q in st.basket]
-        st.last_offer = offer
-        return {"type": "offer", "items": offer, "text": ""}
+        return {"type": "offer", "items": offer}, [templates.offer(offer, self.store, validator.total(offer))]
 
     def _track_bid(self, message):
         """Mirror the harness's last fully priced bid and record the bid on our lines as a share of list."""
@@ -66,12 +83,23 @@ class Seller:
                 len(st.last_bid) == len(st.basket) and all(i["qty"] == dict(st.basket)[i["sku"]] for i in st.last_bid):
             st.best_bid_total = max(st.best_bid_total, validator.total(st.last_bid))
 
-    def _safe_reply(self, message):
+    # ------------------------------------------------------------ guards
+
+    def _safe_decision(self, message):
+        """Used when the decision raised: repeat the standing offer, or accept-or-walk in the last round."""
         st = self.state
         rnd = message.get("round") if isinstance(message, dict) else None
-        if not isinstance(rnd, int) or rnd >= self.max_rounds or not st.basket:
-            return {"type": "walk_away", "text": ""}
-        if st.last_offer:
+        rnd = rnd if isinstance(rnd, int) else st.round
+        if rnd >= self.max_rounds or not st.basket:
+            if st.basket and st.last_bid is not None and \
+                    not validator.bid_problems(st.last_bid, st.basket, self.store, self.floors):
+                return {"type": "accept"}, [templates.MINIMAL_ACCEPT]
+            return {"type": "walk_away"}, [templates.WALK_AWAY]
+        items = st.last_offer or gate.floor_offer(st.basket, self.floors)
+        return {"type": "offer", "items": [dict(i) for i in items]}, [templates.MINIMAL_OFFER]
+
+    def _last_resort(self):
+        st = self.state
+        if st.last_offer and st.round < self.max_rounds:
             return {"type": "offer", "items": [dict(i) for i in st.last_offer], "text": ""}
-        return {"type": "offer", "items": [{"sku": s, "qty": q, "unit_price": self.floors[s]} for s, q in st.basket],
-                "text": ""}
+        return {"type": "walk_away", "text": ""}
