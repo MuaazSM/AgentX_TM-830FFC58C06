@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--stop-usd", type=float, default=22.0)
     ap.add_argument("--usd-per-negotiation", type=float, default=None, help="measured cost, from a pilot")
     ap.add_argument("--pilot", action="store_true")
+    ap.add_argument("--cached", default="", help="sellers whose buyer replies are already cached (left out of the estimate)")
     ap.add_argument("--sellers", default="ours,example")
     ap.add_argument("--out")
     args = ap.parse_args()
@@ -78,7 +79,8 @@ def main():
     before = spend()
     sellers = [s for s in args.sellers.split(",") if s]
     if args.usd_per_negotiation:
-        est = before + args.usd_per_negotiation * args.n * len(sellers)
+        paid = [s for s in sellers if s not in args.cached.split(",")]
+        est = before + args.usd_per_negotiation * args.n * len(paid)
         print(f"spend so far US${before:.2f}; estimated after this run US${est:.2f}")
         if est > args.stop_usd:
             sys.exit(f"stopping: estimated spend US${est:.2f} would pass US${args.stop_usd:.2f}")
