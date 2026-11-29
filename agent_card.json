@@ -112,7 +112,7 @@
     "manipulator_only": {"score": 20.7, "example_seller_score": 35.6},
     "llm_buyers": {"score": 35.3, "example_seller_score": 45.7},
     "other_seeds": "seeds 0-10: mean 37.29, 0 violations, 0 deadlocks, 0 errors",
-    "fairness_check": "PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 3.105%, bound k = 3% plus whole-rupee rounding)",
+    "fairness_check": "PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.941%, bound k = 3%)",
     "reports": [
       "outputs/default_run.txt",
       "outputs/llm_buyers_run.txt",

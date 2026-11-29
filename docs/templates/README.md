@@ -76,7 +76,7 @@ Tools:
 | Command | What it does |
 |---|---|
 | `python3 tools/check_run.py outputs/transcripts.jsonl` | Exits non-zero on any violation, deadlock or seller error in a transcript file |
-| `python3 tools/tune.py` | Coordinate search over the strategy settings on training seeds (kit bots and our buyers in scripted mode), reported on held-out seeds; writes `params.json` |
+| `python3 tools/tune.py` | Coordinate search over the strategy settings on training seeds (kit bots and our buyers in scripted mode), reported on held-out seeds; writes `params.json` (use `--out` to write elsewhere) |
 | `python3 tools/ablate.py --llm` | Cumulative ablation from rules only to the LLM rows; writes `outputs/ablation.md` |
 | `python3 tools/multi_seed.py --seeds 0-10 --baseline` | Our seller and the example seller on many seeds; writes `outputs/multi_seed.md` |
 | `python3 tools/manipulator.py` | Manipulator-only comparison; writes `outputs/manipulator.md` |
@@ -84,7 +84,7 @@ Tools:
 | `python3 tools/fill_docs.py` | Renders README, abstract, architecture note, agent card and video script from `outputs/` |
 | `python3 tools/fairness.py` | Paired runs with the same baskets and bids and only the wording varied; writes `outputs/fairness.md`. Runs in CI. |
 | `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | Replays one negotiation in the terminal and traces every number in our text to its source |
-| `python3 tools/build_replay.py outputs/transcripts.jsonl` | Builds `ui/replay.html`, a single-file replay page; open it with `open ui/replay.html` |
+| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"` | Rebuilds `ui/replay.html`, a single-file replay page with both runs; open it with `open ui/replay.html` |
 | `python3 tools/bundle.py` | Builds `dist/seller_single.py`, the whole seller in one file, in case the organisers run one file |
 
 ## Switching the LLM on

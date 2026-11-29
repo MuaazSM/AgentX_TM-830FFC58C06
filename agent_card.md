@@ -110,7 +110,7 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 | Manipulator only, score | 20.7 (0 deadlocks) | 35.6 (152 deadlocks) |
 | Our LLM buyers, score | 35.3 | 45.7 |
 | Other seeds, violations and deadlocks | seeds 0-10: mean 37.29, 0 violations, 0 deadlocks, 0 errors | n/a |
-| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 3.105%, bound k = 3% plus whole-rupee rounding) | n/a |
+| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.941%, bound k = 3%) | n/a |
 
 The gap to the example seller is the round 10 rule: with a final offer the same seller scores 52.3. A seller that knew every kit bot's private limit scores 38.8 under the rule and 59.9 without it (`outputs/oracle.md`).
 

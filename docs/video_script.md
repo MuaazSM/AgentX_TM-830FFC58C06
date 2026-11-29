@@ -11,7 +11,7 @@ Run these once, from the repo root, so every file opened on camera exists and ma
 ```bash
 python3 kit/evaluate.py --seller my_seller.py --log outputs/transcripts.jsonl > outputs/default_run.txt
 python3 tools/check_run.py outputs/transcripts.jsonl
-python3 tools/build_replay.py outputs/transcripts.jsonl          # writes ui/replay.html
+python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"   # writes ui/replay.html
 ```
 
 - Negotiations to show (picked by `tools/fill_docs.py` from `outputs/transcripts.jsonl`): cooperative close `neg-001`; manipulator `neg-054`, which has a bad line (₹1, out of stock or over stock) and a fake instruction or quote.

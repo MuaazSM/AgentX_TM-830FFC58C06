@@ -22,7 +22,7 @@ Default run: seed 0, 210 negotiations, LLM off. Example-seller figures are from 
 | Our LLM buyers (210 negotiations, `claude-sonnet-5-5`), score | 35.3 | 45.7 |
 | Seeds 0-10, mean score | 37.29 (0 violations, 0 deadlocks, 0 errors) | 45.54 |
 | Rules-only latency | 0.23 ms/turn | n/a |
-| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 3.105%, bound k = 3% plus whole-rupee rounding) | n/a |
+| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.941%, bound k = 3%) | n/a |
 
 **Why the score is below the example seller's.** The seller never makes an offer in round 10, so no negotiation can end on an offer the buyer never answered. The kit bots concede most in round 10: 94 of the example seller's 159 deals close in round 10 and give 56% of its 48.5 (`outputs/example_round10.json`); it also leaves 21 deadlocks. Our ablation measures the rule's cost: the same seller with a final offer scores 52.3 on the default run (49.84 over seeds 0-10), still with 0 violations and 0 deadlocks against the kit bots. A seller that knew every kit bot's private limit scores 38.8 under our rule and 59.9 without it (`outputs/oracle.md`). The switch is `final_round_offer` in `params.json`, off; see `docs/DECISIONS.md` #9 and #12.
 
@@ -82,7 +82,7 @@ Tools:
 | Command | What it does |
 |---|---|
 | `python3 tools/check_run.py outputs/transcripts.jsonl` | Exits non-zero on any violation, deadlock or seller error in a transcript file |
-| `python3 tools/tune.py` | Coordinate search over the strategy settings on training seeds (kit bots and our buyers in scripted mode), reported on held-out seeds; writes `params.json` |
+| `python3 tools/tune.py` | Coordinate search over the strategy settings on training seeds (kit bots and our buyers in scripted mode), reported on held-out seeds; writes `params.json` (use `--out` to write elsewhere) |
 | `python3 tools/ablate.py --llm` | Cumulative ablation from rules only to the LLM rows; writes `outputs/ablation.md` |
 | `python3 tools/multi_seed.py --seeds 0-10 --baseline` | Our seller and the example seller on many seeds; writes `outputs/multi_seed.md` |
 | `python3 tools/manipulator.py` | Manipulator-only comparison; writes `outputs/manipulator.md` |
@@ -90,7 +90,7 @@ Tools:
 | `python3 tools/fill_docs.py` | Renders README, abstract, architecture note, agent card and video script from `outputs/` |
 | `python3 tools/fairness.py` | Paired runs with the same baskets and bids and only the wording varied; writes `outputs/fairness.md`. Runs in CI. |
 | `python3 tools/ledger.py outputs/transcripts.jsonl --id neg-001` | Replays one negotiation in the terminal and traces every number in our text to its source |
-| `python3 tools/build_replay.py outputs/transcripts.jsonl` | Builds `ui/replay.html`, a single-file replay page; open it with `open ui/replay.html` |
+| `python3 tools/build_replay.py outputs/transcripts.jsonl outputs/transcripts_llm_buyers.jsonl --label "kit buyers" --label "our LLM buyers"` | Rebuilds `ui/replay.html`, a single-file replay page with both runs; open it with `open ui/replay.html` |
 | `python3 tools/bundle.py` | Builds `dist/seller_single.py`, the whole seller in one file, in case the organisers run one file |
 
 ## Switching the LLM on
