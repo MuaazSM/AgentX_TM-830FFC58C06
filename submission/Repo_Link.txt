@@ -1,1 +1,3 @@
 https://github.com/MuaazSM/AgentX_TM-830FFC58C06
+Submitted commit: cccc84ef8e6538cdbeabb4595386d994f7c50a0b (tag v1.0.0)
+https://github.com/MuaazSM/AgentX_TM-830FFC58C06/tree/v1.0.0
