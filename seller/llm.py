@@ -163,9 +163,11 @@ def complete(system, user, *, model=SELLER_MODEL, max_tokens=300, schema=None, t
     """One Messages API call. Returns {"text", "json", "usage", "cached", "latency"} or None on any failure."""
     try:
         return _complete(system, user, model, max_tokens, schema, timeout, purpose, cache)
-    except Exception:  # never let the client break the caller
+    except Exception as exc:  # never let the client break the caller
         with _lock:
             _state["failures"] += 1
+            if isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
+                _state["auth_failed"] = True     # a rejected key will not start working: stop calling
         return None
 
 
@@ -192,7 +194,7 @@ def _complete(system, user, model, max_tokens, schema, timeout, purpose, cache):
 
     transport = _state["transport"]
     if transport is None:
-        if os.environ.get("LLM_OFFLINE") == "1" or not api_key():
+        if os.environ.get("LLM_OFFLINE") == "1" or not api_key() or _state.get("auth_failed"):
             return None
         with _lock:
             if _spent_locked() >= budget():
