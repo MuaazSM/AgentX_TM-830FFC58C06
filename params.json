@@ -1,0 +1,33 @@
+{
+  "params": {
+    "c_cap": 1.0,
+    "beta": 6.0,
+    "gamma": 12.0,
+    "delta": 0.005,
+    "early_close_round": 5,
+    "fast_open_gap": 0.05,
+    "fast_step": 0.4,
+    "use_reshaper": true,
+    "reshape_round": 9,
+    "fit_tie": 0.0005,
+    "fallback_mult": 2.0
+  },
+  "tuned_by": "python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 2",
+  "objective": "mean score: half kit bots, half our test buyers (scripted), training seeds",
+  "train": {
+    "seeds": "1-6",
+    "kit": 37.35,
+    "our_buyers": 32.23,
+    "start_kit": 35.98,
+    "start_our_buyers": 29.13
+  },
+  "holdout": {
+    "seeds": "100-109",
+    "kit": 37.37,
+    "our_buyers": 31.97,
+    "violations_deadlocks_errors": 0,
+    "start_kit": 35.84,
+    "start_our_buyers": 29.63
+  },
+  "minutes": 4.8
+}

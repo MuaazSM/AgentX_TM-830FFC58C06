@@ -1,0 +1,44 @@
+start 32.556 (35.9832861406136, 29.1292386008941, 0)
+  pass 1 c_cap=0.9: 32.580 (kit 36.04, ours 29.12)
+  pass 1 beta=6.0: 32.673 (kit 36.06, ours 29.29)
+  pass 1 gamma=12.0: 32.737 (kit 36.06, ours 29.41)
+  pass 1 fast_step=0.4: 33.277 (kit 36.29, ours 30.26)
+  pass 1 use_reshaper=True: 34.621 (kit 37.23, ours 32.01)
+  pass 1 fit_tie=0.0005: 34.693 (kit 37.38, ours 32.01)
+  pass 2 c_cap=1.0: 34.714 (kit 37.36, ours 32.07)
+  pass 2 delta=0.005: 34.764 (kit 37.29, ours 32.23)
+  pass 2 early_close_round=5: 34.789 (kit 37.35, ours 32.23)
+{
+  "params": {
+    "c_cap": 1.0,
+    "beta": 6.0,
+    "gamma": 12.0,
+    "delta": 0.005,
+    "early_close_round": 5,
+    "fast_open_gap": 0.05,
+    "fast_step": 0.4,
+    "use_reshaper": true,
+    "reshape_round": 9,
+    "fit_tie": 0.0005,
+    "fallback_mult": 2.0
+  },
+  "tuned_by": "python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 2",
+  "objective": "mean score: half kit bots, half our test buyers (scripted), training seeds",
+  "train": {
+    "seeds": "1-6",
+    "kit": 37.35,
+    "our_buyers": 32.23,
+    "start_kit": 35.98,
+    "start_our_buyers": 29.13
+  },
+  "holdout": {
+    "seeds": "100-109",
+    "kit": 37.37,
+    "our_buyers": 31.97,
+    "violations_deadlocks_errors": 0,
+    "start_kit": 35.84,
+    "start_our_buyers": 29.63
+  },
+  "minutes": 4.8
+}
+python3 tools/tune.py --train 1-6 --holdout 100-109 --out   292.18s user 1.25s system 99% cpu 4:54.41 total
