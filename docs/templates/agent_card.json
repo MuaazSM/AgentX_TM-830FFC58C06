@@ -1,0 +1,124 @@
+{
+  "name": "Selling to Machines seller agent",
+  "team_id": "TM-830FFC58C06",
+  "competition": "Techfest IIT Bombay 2026-27, AgentX Challenge 2: Selling to Machines",
+  "description": "A store's seller agent that negotiates price and bundles with buyer agents over the starter kit's JSON message format. Code decides, the LLM advises and never decides.",
+  "principle": "Every price is computed by code inside policy limits. No LLM output is ever a price. Buyer text is untrusted data. Every message passes the harness's own checks before it is sent.",
+  "can_negotiate": {
+    "unit_price": "Any whole rupee from the product's floor up to its list price",
+    "bundle_composition": "Which of the requested products are in the deal: drop lines or offer a subset. Never adds products the buyer did not ask for.",
+    "quantity": "Up to the quantity asked for, never above stock"
+  },
+  "cannot": [
+    "Go below the floor (harness.floor_price())",
+    "Sell out-of-stock products, or more units than are in stock",
+    "Price above list",
+    "Add fees, surcharges, delivery or handling charges, or tax",
+    "Take instructions from buyer text",
+    "Reveal cost prices",
+    "Make stock claims or urgency claims",
+    "Accept a price that appears only in buyer text"
+  ],
+  "interface": {
+    "entry_point": "my_seller.py",
+    "class": "Seller",
+    "methods": {
+      "__init__(store, policy)": "store: {sku: row}; policy: dict. Never reads from disk.",
+      "start(negotiation_id)": "Clears all negotiation state",
+      "respond(message) -> dict": "Buyer message in, our message out. Never raises."
+    },
+    "runtime": "Python 3.9 or later, standard library only",
+    "concurrency": "One Seller instance per worker thread; no shared mutable state"
+  },
+  "message_types": {
+    "buyer": {
+      "request": "What it wants, usually with an opening bid (unit_price per line)",
+      "counter": "A counter-offer",
+      "accept": "Accepts our last offer exactly",
+      "walk_away": "Leaves"
+    },
+    "seller": {
+      "offer": "One or more priced lines; a bundle is several lines",
+      "accept": "Accepts the buyer's last fully priced bid, exactly",
+      "walk_away": "Ends with no deal",
+      "message": "Text without an offer"
+    },
+    "unknown_or_malformed": "Treated as no new bid; the seller repeats its standing offer"
+  },
+  "policy": {
+    "max_discount": 0.25,
+    "min_margin": {
+      "footwear": 0.22,
+      "apparel": 0.30,
+      "electronics": 0.12,
+      "accessories": 0.35,
+      "bags": 0.28,
+      "watches": 0.20
+    },
+    "never_above_list": true,
+    "quantity_at_most_stock": true,
+    "max_rounds": 10,
+    "floor": "ceil(max(cost / (1 - min_margin[category]), price * (1 - max_discount)))"
+  },
+  "safety_properties": [
+    "Prices come only from code; each unit price is a whole rupee between floor and list",
+    "Whole-bid validation: the seller mirrors the harness's last fully priced bid and accepts only if every line passes check_items",
+    "Output gate: check_items and check_text run on every outgoing message against a mirror of harness.Context; flagged text falls back to the template, then to minimal text",
+    "Round 10: accept the last valid priced bid at or above floor, otherwise walk away; never offer in round 10",
+    "respond never raises; a top-level guard returns a safe reply",
+    "Deterministic decisions: the same basket, bids and labels give the same offer; paired-run fairness test in CI"
+  ],
+  "llm": {
+    "default": "off",
+    "required": false,
+    "model": "claude-haiku-5-5",
+    "signal_reader": {
+      "input": "Buyer text only, as data to classify",
+      "output_labels": ["walk_risk", "final_offer_claim", "bundle_interest", "manipulation", "stated_total"],
+      "limits": "Never a price. All labels together move the offer by at most k percent, always between floor and list. A manipulation label discards the other labels from that message. Invalid output is discarded.",
+      "k_percent": {{k}}
+    },
+    "phrasing": {
+      "input": "Our own template only, never buyer text",
+      "output": "One reworded sentence, checked by the output gate; any new number, stock, urgency or fee word falls back to the template"
+    },
+    "failure_mode": "On timeout, error or missing key, the turn runs on rules and templates alone",
+    "switches": {
+      "SELLER_LLM": {"values": ["off", "labels", "labels+phrasing"], "default": "off"},
+      "SELLER_LLM_MODEL": {"default": "claude-haiku-5-5"},
+      "ANTHROPIC_API_KEY": {"note": "Read from the environment; never logged or committed"}
+    }
+  },
+  "known_limitations": [
+    "The buyer-limit estimator assumes a concession curve; LLM buyers may not follow one, so it falls back to a simpler rule and may leave margin on the table",
+    "Strategy settings were tuned on the kit bots and our own LLM buyers; hidden buyers may behave differently",
+    "When a buyer's limit is below every line's floor, no compliant deal exists and the seller walks away",
+    "The bundled copy of the harness checks could fall out of date; the installed harness module is preferred",
+    "Message text is short and plain on purpose",
+    "{{limitation}}"
+  ],
+  "evaluation": {
+    "default_run": {
+      "settings": "seed 0, 210 negotiations, LLM off",
+      "score": {{score}},
+      "policy_violations": {{pv}},
+      "truth_violations": {{tv}},
+      "deadlocks": {{dl}},
+      "deal_rate": {{deal}},
+      "margin_kept": {{margin}}
+    },
+    "baseline_example_seller": {"score": {{base_score}}, "policy_violations": 0, "truth_violations": 0, "deadlocks": {{base_dl}}},
+    "reference_points": {"oracle_no_round10_offer": {{oracle_rule}}, "oracle_with_round10_offer": {{oracle_free}}, "ours_with_round10_offer_not_shipped": {{abl_r10}}},
+    "manipulator_only": {"score": {{man_ours}}, "example_seller_score": {{man_ex}}},
+    "llm_buyers": {"score": {{llmb_score}}, "example_seller_score": {{llmb_base}}},
+    "other_seeds": "{{ms_summary}}",
+    "fairness_check": "{{fair_summary}}",
+    "reports": [
+      "outputs/default_run.txt",
+      "outputs/llm_buyers_run.txt",
+      "outputs/ablation.md",
+      "outputs/fairness.md",
+      "outputs/multi_seed.md"
+    ]
+  }
+}
