@@ -121,7 +121,7 @@ def values():
         "fair_pairs": fair["off"]["pairs"], "fair_short": "PASS" if fair["passed"] else "FAIL",
         "fair_summary": ("PASS" if fair["passed"] else "FAIL") + f" ({fair['off']['identical']} of {fair['off']['pairs']} "
                         f"reworded pairs identical with the LLM off; with labels, offers differ by at most {fair['mocked']['max_offer_difference_percent']}%, "
-                        f"bound k = {k:g}% plus whole-rupee rounding)",
+                        f"bound k = {k:g}%)",
         "k": num(k, "{:g}"), "calls": num(cost["label_calls_per_negotiation"], "{:.2f}"),
         "inr_labels": num(cost["inr_per_1000_labels"], "{:.2f}"), "rate": num(cost["usd_to_inr"], "{:.2f}"),
         "rate_date": cost["rate_date"][5:16], "llm_p95": num(cost["llm_p95_ms"], "{:.0f}"),

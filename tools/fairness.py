@@ -149,8 +149,7 @@ def passed(rep):
     for key in ("mocked", "llm"):
         if key in rep:
             r = rep[key]
-            # offers are whole rupees: allow the rounding of one rupee per unit on top of k%
-            ok &= r["max_offer_difference_percent"] <= r["k_percent"] + 0.5
+            ok &= r["max_offer_difference_percent"] <= r["k_percent"]
             ok &= r["identical_when_labels_match"] == r["pairs_with_matching_labels"]
     return bool(ok)
 
