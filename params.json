@@ -1,33 +1,38 @@
 {
   "params": {
-    "c_cap": 1.0,
+    "c_cap": 0.8,
     "beta": 6.0,
     "gamma": 12.0,
-    "delta": 0.005,
-    "early_close_round": 5,
+    "delta": 0.0,
+    "early_close_round": 4,
     "fast_open_gap": 0.05,
     "fast_step": 0.4,
-    "use_reshaper": true,
+    "use_reshaper": false,
     "reshape_round": 9,
     "fit_tie": 0.0005,
-    "fallback_mult": 2.0
+    "fallback_mult": 2.0,
+    "final_delta": 0.0,
+    "final_walk_gap": 0.02
   },
-  "tuned_by": "python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 2",
-  "objective": "mean score: half kit bots, half our test buyers (scripted), training seeds",
+  "tuned_by": "python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 3",
+  "objective": "mean score: half kit bots, half our LLM test buyers (cached replies only), training seeds",
   "train": {
     "seeds": "1-6",
-    "kit": 37.35,
-    "our_buyers": 32.23,
-    "start_kit": 35.98,
-    "start_our_buyers": 29.13
+    "kit": 50.37,
+    "our_buyers": 44.35,
+    "deadlocks": 8,
+    "start_kit": 49.44,
+    "start_our_buyers": 42.27
   },
   "holdout": {
     "seeds": "100-109",
-    "kit": 37.37,
-    "our_buyers": 31.97,
-    "violations_deadlocks_errors": 0,
-    "start_kit": 35.84,
-    "start_our_buyers": 29.63
+    "kit": 51.0,
+    "our_buyers": 44.98,
+    "violations_errors": 0,
+    "deadlocks": 14,
+    "start_deadlocks": 13,
+    "start_kit": 50.15,
+    "start_our_buyers": 43.06
   },
-  "minutes": 4.8
+  "minutes": 6.8
 }

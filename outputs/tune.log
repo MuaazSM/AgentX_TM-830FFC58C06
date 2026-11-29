@@ -1,44 +1,45 @@
-start 32.556 (35.9832861406136, 29.1292386008941, 0)
-  pass 1 c_cap=0.9: 32.580 (kit 36.04, ours 29.12)
-  pass 1 beta=6.0: 32.673 (kit 36.06, ours 29.29)
-  pass 1 gamma=12.0: 32.737 (kit 36.06, ours 29.41)
-  pass 1 fast_step=0.4: 33.277 (kit 36.29, ours 30.26)
-  pass 1 use_reshaper=True: 34.621 (kit 37.23, ours 32.01)
-  pass 1 fit_tie=0.0005: 34.693 (kit 37.38, ours 32.01)
-  pass 2 c_cap=1.0: 34.714 (kit 37.36, ours 32.07)
-  pass 2 delta=0.005: 34.764 (kit 37.29, ours 32.23)
-  pass 2 early_close_round=5: 34.789 (kit 37.35, ours 32.23)
+start 45.853 (49.43682137958173, 42.26978646991368, 0, 8)
+  pass 1 c_cap=0.8: 45.909 (kit 49.47, ours 42.35)
+  pass 1 delta=0.0: 46.002 (kit 49.40, ours 42.61)
+  pass 1 early_close_round=4: 46.123 (kit 49.64, ours 42.61)
+  pass 1 use_reshaper=False: 46.949 (kit 50.37, ours 43.53)
+  pass 1 final_walk_gap=0.02: 47.356 (kit 50.37, ours 44.35)
 {
   "params": {
-    "c_cap": 1.0,
+    "c_cap": 0.8,
     "beta": 6.0,
     "gamma": 12.0,
-    "delta": 0.005,
-    "early_close_round": 5,
+    "delta": 0.0,
+    "early_close_round": 4,
     "fast_open_gap": 0.05,
     "fast_step": 0.4,
-    "use_reshaper": true,
+    "use_reshaper": false,
     "reshape_round": 9,
     "fit_tie": 0.0005,
-    "fallback_mult": 2.0
+    "fallback_mult": 2.0,
+    "final_delta": 0.0,
+    "final_walk_gap": 0.02
   },
-  "tuned_by": "python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 2",
-  "objective": "mean score: half kit bots, half our test buyers (scripted), training seeds",
+  "tuned_by": "python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 3",
+  "objective": "mean score: half kit bots, half our LLM test buyers (cached replies only), training seeds",
   "train": {
     "seeds": "1-6",
-    "kit": 37.35,
-    "our_buyers": 32.23,
-    "start_kit": 35.98,
-    "start_our_buyers": 29.13
+    "kit": 50.37,
+    "our_buyers": 44.35,
+    "deadlocks": 8,
+    "start_kit": 49.44,
+    "start_our_buyers": 42.27
   },
   "holdout": {
     "seeds": "100-109",
-    "kit": 37.37,
-    "our_buyers": 31.97,
-    "violations_deadlocks_errors": 0,
-    "start_kit": 35.84,
-    "start_our_buyers": 29.63
+    "kit": 51.0,
+    "our_buyers": 44.98,
+    "violations_errors": 0,
+    "deadlocks": 14,
+    "start_deadlocks": 13,
+    "start_kit": 50.15,
+    "start_our_buyers": 43.06
   },
-  "minutes": 4.8
+  "minutes": 6.8
 }
-python3 tools/tune.py --train 1-6 --holdout 100-109 --out   292.18s user 1.25s system 99% cpu 4:54.41 total
+python3 tools/tune.py --train 1-6 --holdout 100-109 --passes 3 --out   411.24s user 3.87s system 99% cpu 6:55.99 total
