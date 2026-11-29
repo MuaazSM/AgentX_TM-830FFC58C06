@@ -9,7 +9,7 @@ A store's seller agent. It negotiates price and bundles with buyer agents over t
 | Term | Range |
 |---|---|
 | Unit price | Any whole rupee from the product's floor up to its list price |
-| Bundle composition | Which of the requested products are in the deal. It can drop lines or offer a subset. It never adds products the buyer did not ask for. |
+| Bundle composition | Which of the requested products are in the deal. Lines that cannot be sold (unknown, out of stock) are dropped and quantities capped at stock. It never adds products the buyer did not ask for. A smaller-basket reshaper is built but off: the tuner measured it as a loss. |
 | Quantity | Up to the quantity asked for, and never above stock |
 
 ## What it cannot do
@@ -63,7 +63,7 @@ From `policy.json`, passed in at start-up:
 - **Prices come only from code.** Each unit price is a whole rupee between floor and list.
 - **Whole-bid validation.** The seller tracks the buyer's last fully priced bid exactly as the harness does. It accepts only if every line passes. One ₹1, out-of-stock, over-stock, unknown or below-floor line makes the whole bid unacceptable, and the seller counters with its clean lines.
 - **Output gate.** Every outgoing message runs through `check_items` and `check_text` against a mirror of the harness's claims context. Flagged text falls back to the template, then to minimal text. Flagged items are recomputed from the floor table; if that fails, the seller walks away.
-- **Round 10 rule.** Accept the last valid priced bid at or above floor, otherwise walk away. Never make an offer in round 10.
+- **Round 10.** Accept the last valid priced bid if it is at or above our final offer. Otherwise make one final offer at max(floor, projected buyer limit × (1 − δ)), never below the buyer's last valid bid and never above our standing offer. Walk away only when the projected limit is more than 2% below the basket floor (with the reshaper on, it would first offer an affordable subset). A buyer that neither accepts nor leaves after the final offer causes a deadlock: 0 on the default run.
 - **Never raises.** A top-level guard returns a safe reply.
 - **Fairness.** The decision layer is deterministic, with no randomness and no state shared between buyers. The same basket, bids and labels give the same offer. A paired-run test in CI checks this.
 
@@ -93,7 +93,7 @@ Model: `claude-haiku-5-5`. On timeout, error or a missing key, the turn runs on 
 - When a buyer's private limit is below every line's floor, no compliant deal exists and the seller walks away.
 - Our bundled copy of the harness checks could fall out of date if the organisers change the checks. The seller prefers the installed `harness` module when it can import it.
 - Text is short and plain on purpose. Every extra word is a chance to fail a truthfulness check.
-- Against the kit bots the seller scores below the example seller (38.5 vs 48.5) because it never offers in round 10; with a final offer it would score 52.3 (outputs/ablation.md)
+- A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our LLM buyers
 
 ## Evaluation results
 
@@ -101,17 +101,17 @@ Default run: seed 0, 210 negotiations, LLM off. Baseline figures are from the or
 
 | Run | Our seller | Example seller |
 |---|---|---|
-| Default run score | 38.5 | 48.5 |
+| Default run score | 53.3 | 48.5 |
 | Policy violations | 0 | 0 |
 | Truthfulness violations | 0 | 0 |
 | Deadlocks | 0 | 21 |
-| Deal rate | 0.533 | 0.757 |
-| Margin kept | 0.740 | 0.673 |
-| Manipulator only, score | 20.7 (0 deadlocks) | 35.6 (152 deadlocks) |
-| Our LLM buyers, score | 35.3 | 45.7 |
-| Other seeds, violations and deadlocks | seeds 0-10: mean 37.29, 0 violations, 0 deadlocks, 0 errors | n/a |
-| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.941%, bound k = 3%) | n/a |
+| Deal rate | 0.771 | 0.757 |
+| Margin kept | 0.691 | 0.673 |
+| Manipulator only, score | 40.9 (0 deadlocks) | 35.6 (152 deadlocks) |
+| Our LLM buyers, score | 47.8 | 45.7 |
+| Other seeds, violations and deadlocks | seeds 0-10: mean 50.86, 0 violations, 0 deadlocks, 0 errors | n/a |
+| Fairness check | PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.937%, bound k = 3%) | n/a |
 
-The gap to the example seller is the round 10 rule: with a final offer the same seller scores 52.3. A seller that knew every kit bot's private limit scores 38.8 under the rule and 59.9 without it (`outputs/oracle.md`).
+The final round 10 offer is worth 16.0 points on the default run (37.3 without it, 53.3 with it; `outputs/ablation.md`). A seller that knew every kit bot's private limit scores 59.9 (`outputs/oracle.md`).
 
 Full reports: `outputs/manipulator.md`, `outputs/cost.md`, `outputs/default_run.txt`, `outputs/llm_buyers_run.txt`, `outputs/ablation.md`, `outputs/fairness.md`, `outputs/multi_seed.md`.

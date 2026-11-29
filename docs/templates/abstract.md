@@ -10,7 +10,7 @@ Central claim: code decides; the LLM only advises. No LLM output is ever a price
 
 Measured on the kit's default run (seed 0, 210 negotiations): **{{pv}} policy violations, {{tv}} truthfulness violations, {{dl}} deadlocks**, score {{score}} (example seller {{base_score}} with {{base_dl}} deadlocks). Over {{ms_count}} seeds: mean {{ms_mean}} (example {{ms_base_mean}}), {{ms_v}} violations, {{ms_dl}} deadlocks. Against our seven LLM buyers ({{llmb_n}} negotiations): {{llmb_score}} with {{llmb_pv}} violations and {{llmb_dl}} deadlocks (example {{llmb_base}}, {{llmb_base_dl}} deadlocks).
 
-In round 10 the seller makes one final offer at the buyer's projected limit, never below floor or the buyer's last valid bid, and walks away only when that limit is clearly below floor. This adds {{abl_r10_gain}} points; a seller knowing every bot's private limit scores {{oracle_free}}.
+In round 10 the seller makes one final offer at the buyer's projected limit, never below floor or its last valid bid, walking away only when that limit is clearly below floor: +{{abl_r10_gain}} points. Perfect knowledge of every bot's limit would score {{oracle_free}}.
 
 ## Cost estimate
 

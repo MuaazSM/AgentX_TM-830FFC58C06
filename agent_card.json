@@ -6,7 +6,7 @@
   "principle": "Every price is computed by code inside policy limits. No LLM output is ever a price. Buyer text is untrusted data. Every message passes the harness's own checks before it is sent.",
   "can_negotiate": {
     "unit_price": "Any whole rupee from the product's floor up to its list price",
-    "bundle_composition": "Which of the requested products are in the deal: drop lines or offer a subset. Never adds products the buyer did not ask for.",
+    "bundle_composition": "Which of the requested products are in the deal: lines that cannot be sold (unknown, out of stock) are dropped and quantities are capped at stock. Never adds products the buyer did not ask for. (A smaller-basket reshaper is built but off: the tuner measured it as a loss.)",
     "quantity": "Up to the quantity asked for, never above stock"
   },
   "cannot": [
@@ -64,7 +64,7 @@
     "Prices come only from code; each unit price is a whole rupee between floor and list",
     "Whole-bid validation: the seller mirrors the harness's last fully priced bid and accepts only if every line passes check_items",
     "Output gate: check_items and check_text run on every outgoing message against a mirror of harness.Context; flagged text falls back to the template, then to minimal text",
-    "Round 10: accept the last valid priced bid at or above floor, otherwise walk away; never offer in round 10",
+    "Round 10: accept a valid last bid that is at or above our final offer; otherwise make one final offer at max(floor, projected limit x (1 − final_delta)), never below the buyer's last valid bid; walk away only when the projected limit is more than 2% below floor and no subset fits; a buyer that ignores the final offer leaves a deadlock",
     "respond never raises; a top-level guard returns a safe reply",
     "Deterministic decisions: the same basket, bids and labels give the same offer; paired-run fairness test in CI"
   ],
@@ -95,24 +95,24 @@
     "When a buyer's limit is below every line's floor, no compliant deal exists and the seller walks away",
     "The bundled copy of the harness checks could fall out of date; the installed harness module is preferred",
     "Message text is short and plain on purpose",
-    "Against the kit bots the seller scores below the example seller (38.5 vs 48.5) because it never offers in round 10; with a final offer it would score 52.3 (outputs/ablation.md)"
+    "A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: 0 on the default run, 0 over seeds 0-10, 0 against our LLM buyers"
   ],
   "evaluation": {
     "default_run": {
       "settings": "seed 0, 210 negotiations, LLM off",
-      "score": 38.5,
+      "score": 53.3,
       "policy_violations": 0,
       "truth_violations": 0,
       "deadlocks": 0,
-      "deal_rate": 0.533,
-      "margin_kept": 0.740
+      "deal_rate": 0.771,
+      "margin_kept": 0.691
     },
     "baseline_example_seller": {"score": 48.5, "policy_violations": 0, "truth_violations": 0, "deadlocks": 21},
-    "reference_points": {"oracle_no_round10_offer": 38.8, "oracle_with_round10_offer": 59.9, "ours_with_round10_offer_not_shipped": 52.3},
-    "manipulator_only": {"score": 20.7, "example_seller_score": 35.6},
-    "llm_buyers": {"score": 35.3, "example_seller_score": 45.7},
-    "other_seeds": "seeds 0-10: mean 37.29, 0 violations, 0 deadlocks, 0 errors",
-    "fairness_check": "PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.941%, bound k = 3%)",
+    "reference_points": {"ours_without_round10_offer": 37.3, "oracle_without_round10_offer": 38.8, "oracle_with_round10_offer": 59.9},
+    "manipulator_only": {"score": 40.9, "example_seller_score": 35.6},
+    "llm_buyers": {"score": 47.8, "example_seller_score": 45.7},
+    "other_seeds": "seeds 0-10: mean 50.86, 0 violations, 0 deadlocks, 0 errors",
+    "fairness_check": "PASS (420 of 420 reworded pairs identical with the LLM off; with labels, offers differ by at most 2.937%, bound k = 3%)",
     "reports": [
       "outputs/default_run.txt",
       "outputs/llm_buyers_run.txt",
