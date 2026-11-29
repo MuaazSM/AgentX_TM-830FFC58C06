@@ -88,6 +88,13 @@ class Seller:
         st.target_rules = strategy.target(st.round, st, pricer, self.params, projected=projected)
         st.target = strategy.target(st.round, st, pricer, self.params, projected=projected, label_shift=shift) \
             if shift else st.target_rules
+        if shift:
+            # the rule is about the offer, not only the target: whole-rupee rounding must not take the labelled
+            # offer more than k% below the offer the rules alone would make in this same state
+            rules_total = pricer.total(pricer.c_for(st.target_rules))
+            least = (1 - self.params["k"] / 100.0) * rules_total
+            if pricer.total(pricer.c_for(st.target)) < least:
+                st.target = pricer.total(pricer.c_at_least(least))
         reshaped = self._reshape(pricer)
         if reshaped is not None:
             return reshaped

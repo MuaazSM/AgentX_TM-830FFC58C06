@@ -45,6 +45,21 @@ class Pricer:
                 lo = mid
         return hi
 
+    def c_at_least(self, total):
+        """Largest concession whose total is still at or above `total` (the lowest offer not below it)."""
+        if total <= self.F:
+            return 1.0
+        if total >= self.L:
+            return 0.0
+        lo, hi = 0.0, 1.0
+        for _ in range(50):
+            mid = (lo + hi) / 2
+            if self.total(mid) >= total:
+                lo = mid
+            else:
+                hi = mid
+        return lo
+
     def offer_at(self, target):
         return self.items(self.c_for(target))
 
