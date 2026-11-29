@@ -48,7 +48,7 @@ def main():
     usd_both = usd_labels + 1000 * spn * per_phr
     rules_mean, rules_p95 = latency(args.rules)
     llm_mean, llm_p95 = latency(args.run)
-    total = usage[-1]["total_usd"] if usage else 0.0
+    total = sum(u["cost_usd"] for u in usage)   # running totals are per process
     res = {
         "negotiations": len(rows), "label_calls_per_negotiation": round(cpn, 2),
         "seller_messages_per_negotiation": round(spn, 2),

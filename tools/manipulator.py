@@ -40,7 +40,7 @@ def main():
     if args.out:
         Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
         Path(args.out).with_suffix(".json").write_text(json.dumps({k: {
-            "mean_score": round(statistics.mean(r["score"] for r in rs), 2),
+            "mean_score": statistics.mean(r["score"] for r in rs),
             "deal_rate": round(statistics.mean(r["deal_rate"] for r in rs), 3),
             "violations": sum(r["policy"] + r["truth"] for r in rs), "deadlocks": sum(r["deadlocks"] for r in rs),
             "errors": sum(r.get("errors", 0) for r in rs)} for k, rs in rows.items()}, indent=2) + "\n", encoding="utf-8")
