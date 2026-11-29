@@ -89,14 +89,12 @@ def values():
     k = params["params"].get("k", DEFAULTS["k"])
     usage = [json.loads(l) for l in (OUT / "llm_usage.jsonl").read_text().splitlines() if l.strip()]
     o_rule, o_free = oracle()
-    A = {r["name"]: r for r in abl}
-    names = [r["name"] for r in abl]
-    r10 = abl[-1]
     rows = []
     for r in abl:
         seeds = f"{r['mean']:.2f}" + ("" if r["scope"] == "all seeds" else " (seed 0 only)")
-        rows.append(f"| {r['name']} | {r['default']:.1f} | {r['deal']:.3f} | {r['margin']:.3f} | {seeds} | {r['ours']:.1f} | {r['bad']} |")
-    rules, est, hint, resh = (A[n] for n in names[:4])
+        rows.append(f"| {r['name']} | {r['default']:.1f} | {r['deal']:.3f} | {r['margin']:.3f} | {seeds} | {r['ours']:.1f} | "
+                    f"{r['bad']} | {r['dl']} |")
+    rules, est, hint, r10, resh, lab, phr = abl[:7]
     v = {
         "score": num(d["score"][0]), "base_score": num(d["score"][1]), "pv": int(d["pv"][0]), "tv": int(d["tv"][0]),
         "dl": int(d["dl"][0]), "base_dl": int(d["dl"][1]), "deal": num(d["deal"][0], "{:.3f}"),
@@ -113,10 +111,12 @@ def values():
         "ms_summary": f"seeds {ms['seeds']}: mean {ms['mean']:.2f}, {ms['violations']} violations, {ms['deadlocks']} deadlocks, {ms['errors']} errors",
         "man_ours": num(man["ours"]["mean_score"]), "man_ex": num(man["example"]["mean_score"]),
         "man_n": "10 seeds x 70", "man_ex_dl": man["example"]["deadlocks"], "man_dl": man["ours"]["deadlocks"],
-        "abl_rules": num(rules["default"]), "abl_est": num(est["default"]), "abl_reshaper": num(resh["default"]),
+        "abl_rules": num(rules["default"]), "abl_est": num(est["default"]),
         "abl_est_gain": num(round(est["default"], 1) - round(rules["default"], 1)),
-        "abl_reshaper_gain": num(round(resh["default"], 1) - round(hint["default"], 1)),
-        "abl_labels": num(abl[4]["default"]), "abl_phr": num(abl[5]["default"]), "abl_r10": num(r10["default"]),
+        "abl_pre_r10": num(hint["default"]), "abl_reshaper_on": num(resh["default"]),
+        "abl_labels": num(lab["default"]), "abl_phr": num(phr["default"]), "abl_r10": num(r10["default"]),
+        "abl_r10_gain": num(round(r10["default"], 1) - round(hint["default"], 1)),
+        "walk_gap": f"{100 * params['params'].get('final_walk_gap', DEFAULTS['final_walk_gap']):g}%",
         "abl_r10_mean": num(r10["mean"], "{:.2f}"), "ablation_rows": "\n".join(rows),
         "fair_pairs": fair["off"]["pairs"], "fair_short": "PASS" if fair["passed"] else "FAIL",
         "fair_summary": ("PASS" if fair["passed"] else "FAIL") + f" ({fair['off']['identical']} of {fair['off']['pairs']} "
@@ -128,7 +128,7 @@ def values():
         "spend": num(sum(u["cost_usd"] for u in usage), "{:.2f}"),
         "oracle_rule": o_rule, "oracle_free": o_free,
         "tune_start": num(params["holdout"]["start_kit"], "{:.2f}"), "tune_end": num(params["holdout"]["kit"], "{:.2f}"),
-        "limitation": f"Against the kit bots the seller scores below the example seller ({d['score'][0]:.1f} vs {d['score'][1]:.1f}) because it never offers in round 10; with a final offer it would score {r10['default']:.1f} (outputs/ablation.md)",
+        "limitation": f"A buyer that neither accepts nor leaves after our final round 10 offer leaves a deadlock: {int(d['dl'][0])} on the default run, {ms['deadlocks']} over seeds {ms['seeds']}, {int(llmb['dl'][0])} against our LLM buyers",
         "repo_url": REPO, "repo_dir": REPO.rsplit("/", 1)[1],
     }
     ex10 = json.loads((OUT / "example_round10.json").read_text())
