@@ -18,3 +18,4 @@ One row per push. Numbers are from the default run (`python3 kit/evaluate.py --s
 | 10 Release | tagged v1.0.0 | 38.5 | 0.533 | 0.740 | 0 / 0 | 0 | 0a02d17 |
 | Round 10 final offer | tagged v1.0.1 | 53.3 | 0.771 | 0.691 | 0 / 0 | 0 | 69a0849 |
 | Agentic buyers, softer schedule, leave signal | tagged v1.0.2 | 53.1 | 0.771 | 0.688 | 0 / 0 | 0 | 9b7becd |
+| Leave-signal claims qualified | tagged v1.0.3 | 53.1 | 0.771 | 0.688 | 0 / 0 | 0 | 430402d |
