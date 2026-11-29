@@ -28,3 +28,4 @@ env/
 
 # large scratch transcripts (final transcripts in outputs/ are committed)
 outputs/scratch/
+outputs/tune_result.json
