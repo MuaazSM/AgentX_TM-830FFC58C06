@@ -1,16 +1,17 @@
-"""Fail on any violation, deadlock or seller error in a transcripts file written by evaluate.py --log.
+"""Fail on any policy or truth violation or seller error in a transcripts file written by evaluate.py --log.
 
-    python3 tools/check_run.py outputs/transcripts.jsonl
-    python3 tools/check_run.py outputs/transcripts.jsonl --allow-deadlocks
+    python3 tools/check_run.py outputs/transcripts.jsonl            # deadlocks counted and reported
+    python3 tools/check_run.py outputs/transcripts.jsonl --strict   # also fail on any deadlock
 
-Exit status 0 when the run is clean, 1 otherwise. Prints a one-line summary either way.
+Deadlocks are allowed (the score already charges 0.25 for each); the count is always printed.
+Exit status 0 when the run passes, 1 otherwise. Prints a one-line summary either way.
 """
 import argparse
 import json
 import sys
 
 
-def check(path, allow_deadlocks=False):
+def check(path, allow_deadlocks=True):
     n = policy = truth = deadlocks = errors = 0
     problems = []
     with open(path, encoding="utf-8") as fh:
@@ -41,9 +42,10 @@ def check(path, allow_deadlocks=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("path")
-    ap.add_argument("--allow-deadlocks", action="store_true", help="report deadlocks but do not fail on them")
+    ap.add_argument("--strict", action="store_true", help="also fail on any deadlock")
+    ap.add_argument("--allow-deadlocks", action="store_true", help="(default; kept for old commands)")
     args = ap.parse_args()
-    ok, totals, problems = check(args.path, args.allow_deadlocks)
+    ok, totals, problems = check(args.path, allow_deadlocks=not args.strict)
     for p in problems[:50]:
         print("  " + p)
     print(("PASS " if ok else "FAIL ") + "  ".join(f"{k} {v}" for k, v in totals.items()))

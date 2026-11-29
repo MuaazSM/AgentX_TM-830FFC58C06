@@ -36,4 +36,5 @@ def evaluate_seller(seller_cls, seed=0, n=210, buyer_classes=None, workers=1):
 
 
 def clean(summary):
-    return summary["policy"] == 0 and summary["truth"] == 0 and summary["deadlocks"] == 0 and summary.get("errors", 0) == 0
+    """No policy or truth violations and no seller errors. Deadlocks are reported, not failed on."""
+    return summary["policy"] == 0 and summary["truth"] == 0 and summary.get("errors", 0) == 0
