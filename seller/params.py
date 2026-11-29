@@ -12,7 +12,7 @@ DEFAULTS = {
     "beta": 4.0,               # schedule shape; higher concedes later
     "gamma": 8.0,              # how fast the target moves from schedule to projected limit
     "delta": 0.01,             # safety margin under the projected limit
-    "R_final": 9,              # last round in which we make an offer
+    "R_final": 9,              # round by which the concession schedule reaches the floor
     "early_close_round": 6,    # best price on the table by this round for a fast-conceding buyer
     "bundle_bonus": 0.05,      # extra concession fraction for multi-line or multi-unit baskets
     "k": 3.0,                  # largest shift, in % of the offered total, that LLM labels may cause
@@ -25,9 +25,9 @@ DEFAULTS = {
     "use_text_hint": True,     # PRD 6.5 text-stated price hint (rules parser; LLM pointer when labels are on)
     "use_reshaper": False,
     "reshape_round": 9,        # earliest round the reshaper may offer a smaller basket
-    "final_round_offer": False,  # OFF: project rule is no offer in round 10. On only to measure its cost
-    "final_delta": 0.0,        # (measurement switch) margin under projected willingness for that offer
-    "final_gain": 0.02,        # (measurement switch) only offer when it beats the bid by this share
+    "final_round_offer": True,   # round 10: a final offer at the projected limit (off: accept a valid bid or walk)
+    "final_delta": 0.0,        # the final offer sits this share under the projected limit
+    "final_walk_gap": 0.0,     # walk in round 10 only when the projected limit is this share below the floor
 }
 
 
