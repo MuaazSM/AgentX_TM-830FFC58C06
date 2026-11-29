@@ -1,5 +1,6 @@
 {
   "fetched": "2026-11-29",
+  "confirmed": "2026-11-30: re-fetched, claude-haiku-5-5 unchanged at $0.10 input / $0.50 output per million tokens",
   "source": "https://platform.claude.com/docs/en/about-claude/pricing.md",
   "currency": "USD",
   "unit": "per million tokens",

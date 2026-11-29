@@ -43,7 +43,10 @@
       "kit": 50.73,
       "our_buyers": 44.74,
       "violations_errors": 0,
-      "deadlocks": 14
+      "deadlocks": 14,
+      "deadlocks_kit": 1,
+      "deadlocks_scripted": 13,
+      "negotiations": 4200
     },
     "train": {
       "seeds": "1-6",
