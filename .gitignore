@@ -1,0 +1,30 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# caches and build output
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+dist/
+build/
+*.egg-info/
+
+# virtual environments
+.venv/
+venv/
+env/
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# local Claude settings
+.claude/settings.local.json
+
+# large scratch transcripts (final transcripts in outputs/ are committed)
+outputs/scratch/
