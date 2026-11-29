@@ -7,7 +7,7 @@ S=submission
 mkdir -p "$S/Dev_Outputs"
 python3 tools/fill_docs.py --check
 sh tools/make_pdfs.sh "$S"
-for f in default_run.txt transcripts.jsonl llm_buyers_run.txt ablation.md fairness.md multi_seed.md; do
+for f in default_run.txt transcripts.jsonl llm_buyers_run.txt agentic_buyers.md ablation.md fairness.md multi_seed.md; do
   cp "outputs/$f" "$S/Dev_Outputs/$f"
 done
 [ -f "$S/Repo_Link.txt" ] || printf 'https://github.com/MuaazSM/AgentX_TM-830FFC58C06\n' > "$S/Repo_Link.txt"
