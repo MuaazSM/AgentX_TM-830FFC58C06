@@ -31,11 +31,17 @@ DEFAULTS = {
 }
 
 
+EMBEDDED = None   # set by tools/bundle.py: the single-file seller carries its params.json
+
+
 def load(path=PARAMS_FILE):
     params = dict(DEFAULTS)
     try:
-        with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
+        if EMBEDDED is not None and path == PARAMS_FILE:
+            data = EMBEDDED
+        else:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
         values = data.get("params", data) if isinstance(data, dict) else {}
         for key, default in DEFAULTS.items():
             v = values.get(key) if isinstance(values, dict) else None
